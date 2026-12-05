@@ -21,6 +21,7 @@ import { Abilities } from './abilities.js';
 import { Turret } from './turret.js';
 import { raySphere, L_SHOT, L_ALL } from './physics.js';
 import { setHighlight } from './models.js';
+import { Shrek } from './shrek.js';
 import { mapById } from './maps/index.js';
 import { makeSky, GradeShader, Weather } from './sky.js';
 
@@ -135,6 +136,7 @@ export class Game {
     this.shakeT = 0; this.camBob = 0; this.stepAcc = 0; this.wasGround = true; this.prevVy = 0;
     this.killCam = null; this.lastKillT = -10; this.multi = 0;
     for (const s of this.soldiers) this.respawn(s);
+    this.shrek = Shrek.roll(this); // 1-in-100,000 easter egg (?shrek forces it)
     this.clock = new THREE.Clock();
     if (new URLSearchParams(location.search).has('debug')) { this.paused = false; this.started = true; this.pauseEl.classList.add('hidden'); window.game = this; }
     // ?shot=x,y,z,yawDeg,pitchDeg — frozen camera pose for repeatable screenshots (render comparisons)
@@ -407,7 +409,8 @@ export class Game {
   }
   onKill(victim, killer, info = {}) {
     const self = !killer || killer === victim;
-    if (!self && killer.team !== victim.team) this.score[killer.team]++;
+    if (killer?.isShrek) { /* neutral: nobody scores */ }
+    else if (!self && killer.team !== victim.team) this.score[killer.team]++;
     else if (self) this.score[1 - victim.team]++;
     if (killer && killer.isSoldier && !self) { killer.kills++; killer.streak++; }
     for (const [s, t] of victim.damagers) {
@@ -508,6 +511,7 @@ export class Game {
   dispose() {
     this.disposed = true;
     this.mode?.dispose();
+    this.shrek?.dispose();
     removeEventListener('resize', this.onResize);
     this.pauseEl.removeEventListener('click', this.onPauseClick);
     this.input.dispose();
@@ -583,6 +587,7 @@ export class Game {
       }
     }
     for (const t of this.turrets) t.update(dt);
+    this.shrek?.update(dt);
     this.map.update(this.time);
     this.fx.update(dt, this.camera, this.renderer.domElement.height / this.renderer.getPixelRatio());
     this.updateCamera(dt);

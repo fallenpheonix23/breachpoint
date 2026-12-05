@@ -57,6 +57,9 @@ SoldierProto.takeDamage = function (amt, att, info) {
   return origTD.call(this, amt, att, info);
 };
 for (const s of g.soldiers) g.respawn(s);
+// SHREK=1 lets the easter-egg ogre loose (model not loaded in Node; logic only)
+let shrek = null;
+if (process.env.SHREK) { const { Shrek } = await import('../src/shrek.js'); shrek = new (class extends Shrek { load() { this.ready = true; } })(g); }
 
 const secs = +(process.argv[2] || 120), dt = 1 / 60;
 const zoneTime = {}; let frames = 0, worst = 0;
@@ -78,6 +81,7 @@ for (let f = 0; f < secs * 60 && !g.over; f++) {
     if (s.alive && (isNaN(s.pos.x) || isNaN(s.pos.y))) { console.log('NaN pos', s.name); process.exit(1); }
   }
   for (const t of g.turrets) t.update(dt);
+  if (shrek) shrek.update(dt);
   g.fx.update(dt, g.camera, 900);
   frames++; worst = Math.max(worst, performance.now() - fs);
   if (process.env.ALL && f % 300 === 0) console.log((f/60).toFixed(0).padStart(3), g.soldiers.map((s) => `${s.team?"R":"B"}${s.weaponId.slice(0,2)}${s.alive?"":"x"}(${s.pos.x.toFixed(0)},${s.pos.z.toFixed(0)}${s.brain.target?"*":""}${s.brain.path?"":"!"})`).join(" "));

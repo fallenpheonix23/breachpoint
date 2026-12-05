@@ -145,7 +145,7 @@ export class HUD {
     const kf = document.createElement('div');
     kf.className = 'kf' + (killer === this.p || victim === this.p ? ' me' : '');
     const kn = killer ? (killer.isTurret ? `${TEAM_NAMES[killer.team]} SENTRY` : killer.name) : '';
-    const kc = killer ? TEAM_CSS[killer.team] : '#aaa';
+    const kc = killer ? killer.color || TEAM_CSS[killer.team] : '#aaa';
     kf.innerHTML = (killer && killer !== victim ? `<span style="color:${kc}">${kn}</span>` : '') +
       `<span class="w">[${weapon}${head ? ' ✦HEAD' : ''}]</span><span style="color:${TEAM_CSS[victim.team]}">${victim.name}</span>`;
     this.el.killfeed.prepend(kf);
@@ -165,7 +165,7 @@ export class HUD {
     const kn = killer ? (killer.isTurret ? `${TEAM_NAMES[killer.team]} SENTRY` : killer.name) : 'the map';
     const hp = killer && killer.isSoldier && killer.alive ? ` · they had <b>${Math.ceil(killer.hp + killer.shield)}</b> HP left` : '';
     this.el.deathKiller.innerHTML = killer === this.p || !killer ? 'You eliminated yourself' :
-      `Killed by <b style="color:${TEAM_CSS[killer.team]}">${kn}</b> with ${info?.weapon || 'unknown'}${info?.head ? ' · <b>HEADSHOT</b>' : ''}<br>from <b>${Math.round(dist)} m</b>${hp}`;
+      `Killed by <b style="color:${killer.color || TEAM_CSS[killer.team]}">${kn}</b> with ${info?.weapon || 'unknown'}${info?.head ? ' · <b>HEADSHOT</b>' : ''}<br>from <b>${Math.round(dist)} m</b>${hp}`;
   }
   hideDeath() { this.el.death.classList.add('hidden'); }
   scoreboardHTML() {

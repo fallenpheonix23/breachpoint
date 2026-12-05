@@ -57,3 +57,6 @@ tags: see `docs/MAP_FORMAT.md`. Debug view: `index.html?mapdebug=testbed` (0 = f
 `node tools/lostest.js` — bot fairness tests (perception == bullets, no firing through walls, reaction delay, engage range).
 `VFOV=63 node tools/investigate.js` — per-distance breakdown of bot shots/damage, visual occlusion and on-screen target size.
 URL test flags: `?autostart&debug&map=kilnworks&weapon=sniper&ab=arc,stasis&quality=low`.
+
+## Credits
+- "Shrek" 3D model by HarrisonHag1 — https://sketchfab.com/3d-models/shrek-ee9fbba7e7a841dbb817cc6cec678355 — licensed CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Used as-is for a 1-in-100,000 per-match easter egg (`src/shrek.js`; force with `?shrek`, pin with `?shrek=x,z`; `SHREK=1 node tools/sim.js` tests the logic).
