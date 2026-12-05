@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Material preview</title>
+<style>body{margin:0;background:#777;font:12px sans-serif;color:#fff}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head><body><script type="module">
+// Lit preview of every baked material: each one on a 2×2-tile plane under a grazing sun (shows albedo, relief and roughness together).
+import * as THREE from 'three';
+import { bakeMaterials } from '../src/texgen.js';
+const W = 1366, H = 768, r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(W, H); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping;
+const B = bakeMaterials(r, +(new URLSearchParams(location.search).get('size') || 512), 16);
+const names = Object.keys(B), cols = 5, rows = Math.ceil(names.length / cols);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x777777);
+const cam = new THREE.OrthographicCamera(0, cols, 0, -rows, -10, 10);
+scene.add(new THREE.HemisphereLight(0xdde4ee, 0x8a8170, 1.0));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4); sun.position.set(-1, 0.6, 0.55); scene.add(sun);
+names.forEach((n, i) => {
+  const g = new THREE.PlaneGeometry(0.96, 0.96); g.attributes.uv.array.forEach((v, k, a) => a[k] = v * 2);
+  const m = new THREE.MeshStandardMaterial({ map: B[n].map, normalMap: B[n].normalMap, aoMap: B[n].ormMap, roughnessMap: B[n].ormMap, metalnessMap: B[n].ormMap, roughness: 1, metalness: 1 });
+  const p = new THREE.Mesh(g, m); p.position.set((i % cols) + 0.5, -Math.floor(i / cols) - 0.5, 0); scene.add(p);
+  const d = document.createElement('div'); d.textContent = n; d.style.cssText = `position:absolute;left:${(i % cols) * W / cols + 6}px;top:${Math.floor(i / cols) * H / rows + 4}px;text-shadow:0 0 3px #000`;
+  document.body.appendChild(d);
+});
+cam.top = 0; cam.bottom = -rows; cam.left = 0; cam.right = cols; cam.updateProjectionMatrix();
+r.render(scene, cam);
+</script></body></html>

@@ -241,3 +241,5 @@ table.sbt { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-si
 #crosshair .d { width: 4px; height: 4px; left: -2px; top: -2px; }
 #death { top: 18%; text-shadow: 0 2px 8px #000; }
 #deathKiller { font-size: 22px; line-height: 1.4; }
+
+body.shot #hud { display: none !important; }

@@ -2,6 +2,7 @@
 // enterable buildings, stairs, sniper nests, themed props, zones and bot routes.
 // Everything authored for the blue (x<0) half can be mirrored to the red half with kit.mirror().
 import * as THREE from 'three';
+import { applyWeathering } from '../weathering.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { World, L_ALL, L_MOVE, L_SHOT } from '../physics.js';
@@ -68,6 +69,8 @@ export class MapKit {
         side: o.side || THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1,
       });
       if (tex) m.normalScale.set(o.normal ?? 0.8, o.normal ?? 0.8);
+      if (tex && !o.transparent && !o.emissive) applyWeathering(m, { macro: o.macro, grime: o.grime });
+      if (tex && tex.ormMap) { m.aoMap = tex.ormMap; m.aoMapIntensity = o.ao ?? 1; m.roughnessMap = tex.ormMap; m.metalnessMap = tex.ormMap; }
       if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.emissiveIntensity ?? 1; }
       m.userData.env = o.env ?? 0.4;
     }

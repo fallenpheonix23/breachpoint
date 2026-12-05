@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Breach } from './modes/breach.js';
 import { DEFAULT_HFOV, WEAPONS, ABILITIES, BOT_NAMES, DIFFICULTY, KILL_LIMIT, MATCH_TIME, RESPAWN_TIME, TEAM_NAMES, TEAM_CSS, TEAM_COLORS } from './config.js';
 import { buildMap } from './map.js';
@@ -25,11 +25,14 @@ import { mapById } from './maps/index.js';
 import { makeSky, GradeShader, Weather } from './sky.js';
 
 export const QUALITY = {
-  low: { shadows: false, shadowSize: 1024, bloom: false, weather: 0.4, aa: false },
-  medium: { shadows: true, shadowSize: 1024, bloom: true, weather: 0.7, aa: true },
-  high: { shadows: true, shadowSize: 2048, bloom: true, weather: 1, aa: true },
+  low: { shadows: false, shadowSize: 1024, bloom: false, weather: 0.4, aa: false, tex: 256, aniso: 4, ao: false },
+  medium: { shadows: true, shadowSize: 2048, bloom: true, weather: 0.7, aa: true, tex: 512, aniso: 8, ao: false },
+  high: { shadows: true, shadowSize: 4096, bloom: true, weather: 1, aa: true, tex: 1024, aniso: 16, ao: true },
 };
 
+// Realism lighting balance on top of each map theme: less flat ambient, more sky-based IBL (directional fill) and sun.
+// Sun:shade ≈ 3:1 — real daylight is harsher, but shaded areas must stay mid-tone for readability.
+const LIGHT = { hemi: 0.75, env: 2.8, sun: 1.3 };
 const RR = {};
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _e = new THREE.Vector3(), _n = new THREE.Vector3();
 const _l = new THREE.Vector3(), _f = new THREE.Vector3();
@@ -62,7 +65,7 @@ export class Game {
     this.baseFov = this.vfovFor(this.hfov);
     this.camera.fov = this.baseFov; this.camera.updateProjectionMatrix();
     this.setupWorldLighting();
-    this.T = makeTextures(r);
+    this.T = makeTextures(r, { size: this.Q.tex, aniso: this.Q.aniso });
     this.map = buildMap(this.scene, this.T, this.mapDef);
     this.weather = new Weather(this.scene, this.theme.weather, this.Q.weather);
     this.world = this.map.world;
@@ -82,10 +85,23 @@ export class Game {
     this.input = new PlayerController(this, r.domElement);
     this.input.sens = opts.sens ?? 1;
     const envK = this.theme.env ?? 0.4;
-    this.scene.traverse((o) => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = (o.material.userData.env ?? 0.8) * envK; });
+    this.scene.traverse((o) => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = (o.material.userData.env ?? 0.8) * envK * LIGHT.env; });
 
-    this.composer = new EffectComposer(r);
+    // HDR scene target with MSAA: renderer 'antialias' does nothing once a composer is in the chain
+    const sceneRT = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: this.Q.aa ? 4 : 0 });
+    this.composer = new EffectComposer(r, sceneRT);
+    this.composer.setPixelRatio(this.renderScale); this.composer.setSize(innerWidth, innerHeight);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    if (this.Q.ao) {
+      // ground-truth AO, kept short-range and soft so it grounds contacts without making dark corners (readability rule)
+      this.gtao = new GTAOPass(this.scene, this.camera, innerWidth * this.renderScale / 2, innerHeight * this.renderScale / 2);
+      const gtaoSize = this.gtao.setSize.bind(this.gtao);
+      this.gtao.setSize = (w, h) => gtaoSize(Math.ceil(w / 2), Math.ceil(h / 2));   // AO is low-frequency: half-res G-buffer + AO
+      this.gtao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.0, samples: 8, distanceFallOff: 1 });
+      this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 });
+      this.gtao.blendIntensity = this.theme.ao ?? 0.75;
+      this.composer.addPass(this.gtao);
+    }
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), this.theme.bloom ?? 0.4, 0.45, 1.4);
     this.bloom.enabled = this.Q.bloom;
     this.composer.addPass(this.bloom);
@@ -121,6 +137,10 @@ export class Game {
     for (const s of this.soldiers) this.respawn(s);
     this.clock = new THREE.Clock();
     if (new URLSearchParams(location.search).has('debug')) { this.paused = false; this.started = true; this.pauseEl.classList.add('hidden'); window.game = this; }
+    // ?shot=x,y,z,yawDeg,pitchDeg — frozen camera pose for repeatable screenshots (render comparisons)
+    this.fpsLog = new URLSearchParams(location.search).has('fpslog');
+    const shot = new URLSearchParams(location.search).get('shot');
+    if (shot) { const v = shot.split(',').map(Number); this.shotPose = v; this.paused = true; this.pauseEl.classList.add('hidden'); document.body.classList.add('shot'); }
     this.renderer.compile(this.scene, this.camera);
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
@@ -132,14 +152,21 @@ export class Game {
     this.sky = makeSky(th);
     this.scene.add(this.sky.mesh);
     this.sunDir = this.sky.sunDir.clone();
+    // image-based light from this map's own sky (not a generic studio): reflections and ambient fill match the
+    // sky colour and the sun side. The sun disc is toned down here because the directional light already carries it.
     const pm = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    pm.dispose();
+    const envScene = new THREE.Scene(), envMat = this.sky.mesh.material.clone();
+    envMat.uniforms.sunColor.value = envMat.uniforms.sunColor.value.clone().multiplyScalar(0.3);
+    envMat.uniforms.time.value = 0;
+    envMat.uniforms.top.value = envMat.uniforms.top.value.clone().lerp(envMat.uniforms.horizon.value, 0.55);   // stylised zenith is darker than a real sky's irradiance
+    envScene.add(new THREE.Mesh(this.sky.mesh.geometry, envMat));
+    this.scene.environment = pm.fromScene(envScene, 0.035, 0.1, 2500).texture;
+    envMat.dispose(); pm.dispose();
     this.scene.fog = new THREE.Fog(th.fog.color, th.fog.near, th.fog.far);
     this.scene.background = new THREE.Color(th.fog.color);
-    this.hemi = new THREE.HemisphereLight(th.hemi.sky, th.hemi.ground, th.hemi.intensity);
+    this.hemi = new THREE.HemisphereLight(th.hemi.sky, th.hemi.ground, th.hemi.intensity * LIGHT.hemi);
     this.scene.add(this.hemi);
-    const sun = (this.sun = new THREE.DirectionalLight(th.sun.color, th.sun.intensity));
+    const sun = (this.sun = new THREE.DirectionalLight(th.sun.color, th.sun.intensity * LIGHT.sun));
     sun.castShadow = this.Q.shadows;
     sun.shadow.mapSize.set(this.Q.shadowSize, this.Q.shadowSize);
     const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 50; sc.far = 450;
@@ -502,6 +529,8 @@ export class Game {
     const dt = Math.min(0.05, this.clock.getDelta());
     if (!this.paused && !this.over) this.step(dt);
     else this.updateCamera(0);
+    if (this.shotPose) { const [x, y, z, yw, pt] = this.shotPose; this.camera.position.set(x, y, z); this.camera.rotation.set(THREE.MathUtils.degToRad(pt || 0), THREE.MathUtils.degToRad(yw || 0), 0); this.camera.fov = this.baseFov; this.camera.updateProjectionMatrix();
+      _a.set(x, 0, z); this.sun.position.set(x + this.sunDir.x * 250, this.sunDir.y * 250, z + this.sunDir.z * 250); this.sun.target.position.copy(_a); this.sky.update(this.time, this.camera.position); }
     this.dynamicResolution(dt);
     this.render();
   }
@@ -658,6 +687,7 @@ export class Game {
     this.fpsAcc += dt; this.fpsN++;
     if (this.fpsAcc < 1.5) return;
     this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
+    if (this.fpsLog) console.info(`[fps] ${this.fps.toFixed(1)} t=${this.time.toFixed(1)}`);
     if (!this.autoQuality || this.paused) return;
     let s = this.renderScale;
     if (this.fps < 45) s = Math.max(0.55, s - 0.1);
@@ -672,7 +702,7 @@ export class Game {
   render() {
     const r = this.renderer;
     this.composer.render();
-    if (this.player.alive && !this.thirdPerson) {
+    if (this.player.alive && !this.thirdPerson && !this.shotPose) {
       r.autoClear = false;
       r.clearDepth();
       r.render(this.vm.scene, this.vm.cam);

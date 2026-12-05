@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MapKit } from './kit.js';
 import { L_ALL } from '../physics.js';
+import { setWeatherFloors } from '../weathering.js';
 
 const DIRS = { '+x': [1, 0], '-x': [-1, 0], '+z': [0, 1], '-z': [0, -1] };
 const dirOf = (v) => Object.keys(DIRS).find((k) => DIRS[k][0] === v[0] && DIRS[k][1] === v[1]);
@@ -103,6 +104,7 @@ export function buildFromData(scene, T, data) {
     kit.defMat(name, o);
   }
   kit.floors = data.floors || [{ name: 'Ground', y: 0 }];
+  setWeatherFloors(kit.floors);
   const xf = makeXf(data.symmetry);
   const all = (list) => { const out = [...(list || [])]; if (xf) for (const e of list || []) { const t = transform(e, xf); if (t) out.push(t); } return out; };
   for (const e of all(data.geometry)) buildEntity(kit, e);

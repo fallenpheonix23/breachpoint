@@ -1,6 +1,7 @@
 // Procedural PBR-ish textures: albedo + normal maps generated on canvases.
 // Albedos are kept fairly light/neutral so each map can tint them with its own palette.
 import * as THREE from 'three';
+import { bakeMaterials } from './texgen.js';
 
 let seed = 1337;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -51,8 +52,8 @@ function normalFrom(hc, strength = 2) {
   return c;
 }
 
-export function makeTextures(renderer) {
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+export function makeTextures(renderer, opts = {}) {
+  const aniso = Math.min(opts.aniso ?? 8, renderer.capabilities.getMaxAnisotropy());
   const wrap = (c, srgb = true) => {
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -245,6 +246,15 @@ export function makeTextures(renderer) {
     }
     hx.putImageData(img, 0, 0);
     T.waterNormal = wrap(normalFrom(h, 3), false);
+  }
+  // GPU-baked PBR materials (albedo + normal + AO/roughness/metal) replace the canvas set where available
+  if (opts.bake !== false) {
+    try {
+      const t0 = performance.now();
+      const B = bakeMaterials(renderer, opts.size || 512, aniso);
+      for (const [k, v] of Object.entries(B)) { if (T[k]) { T[k].map.dispose(); T[k].normalMap.dispose(); } T[k] = v; }
+      console.info(`[texgen] baked ${Object.keys(B).length} materials @${opts.size || 512}px in ${(performance.now() - t0).toFixed(0)} ms`);
+    } catch (e) { console.warn('[texgen] bake failed, using canvas textures', e); }
   }
   return T;
 }
