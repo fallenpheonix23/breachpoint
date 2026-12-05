@@ -35,6 +35,24 @@ Material bake: one-off at load, a few ms on the GPU. Texture memory on High ≈ 
 - `?fpslog` — prints fps to the console every 1.5 s.
 
 ## Known limits
-- Soldiers are still the stylised primitive models; realistic characters need real meshes/animation (separate job).
+- Soldiers: procedural rigged body (below), not scanned/sculpted — no faces (balaclava + goggles), no cloth sim.
 - The sky is the stylised gradient dome; IBL uses it, so a richer sky would also improve lighting.
 - Cobble/kiln-stone pattern is Voronoi-based and reads slightly "crazy paving" on vertical kiln walls.
+
+## Soldiers (src/character.js)
+Replaced the ~35-primitive rigid soldier with one skinned body per soldier.
+- **Mesh:** smooth superelliptic tubes for torso/trousers/sleeves with blended joint weights (no seams at
+  knees/elbows/hips), plus rigid gear: plate carrier, pouches, pack, helmet + band, goggles, respirator,
+  ear cups, knee/elbow pads, gloves, boots. ~12.7k tris, 7 draw calls (was ~35), shared by all soldiers;
+  each soldier only owns its skeleton.
+- **Rig:** Mixamo bone names (Hips, Spine, Spine1, Spine2, Neck, Head, Left/Right Shoulder/Arm/ForeArm/Hand,
+  UpLeg/Leg/Foot/ToeBase), so an authored glTF character can be swapped in later by replacing `BODY` and
+  the rest positions in `BONES`.
+- **Animation (procedural, ~0.01 ms/soldier):** speed-matched gait with analytic two-bone IK foot planting
+  (sweep clamped to leg reach, toe-off pitch, strafing/backpedal follow the velocity direction), hip bob,
+  bladed rifle stance with spine twist, aim pitch spread over the spine, two-hand IK onto per-weapon grip
+  points, low-ready when sprinting, kneel when crouched still, crawl when prone, jump tuck, cover peek lean,
+  punch (right hand leaves the grip), reload (left hand to magwell, gun cants), death fall blended from the
+  live pose with the weapon dropping beside the body.
+- Hitboxes are unchanged (crouched head is drawn ~0.1 m higher than the head sphere's centre).
+- `tools/soldierpreview.html` — pose sheet (`?team=0|1&gun=ar&t=1.4&cx&cy&cz&lx&yaw`); `node tools/rigtest.js` — NaN/foot/hand/timing check.

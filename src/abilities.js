@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { TEAM_COLORS } from './config.js';
 import { raySphere, overlapsAny, moveBody, segSegDist2, L_MOVE, L_SHOT } from './physics.js';
-import { SoldierModel } from './models.js';
+import { SoldierModel } from './character.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const RR = {};

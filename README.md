@@ -52,6 +52,7 @@ tags: see `docs/MAP_FORMAT.md`. Debug view: `index.html?mapdebug=testbed` (0 = f
 `node tools/maptest.js` validates every map (reachability of spawns/routes/nests/connectors).
 `MAP=kilnworks node tools/sim.js 300` runs a headless 10-bot match. `node tools/covertest.js` tests corner cover.
 `tools/shots.sh <dir> [quality]` — repeatable 1366×768 render screenshots (headless Chrome); see docs/GRAPHICS.md.
+`node tools/rigtest.js` — rigged-soldier smoke test; `tools/soldierpreview.html` — soldier pose sheet.
 `node tools/breachtest.js` — Breach mode rule checks + bot matches on the breachtest map.
 `node tools/lostest.js` — bot fairness tests (perception == bullets, no firing through walls, reaction delay, engage range).
 `VFOV=63 node tools/investigate.js` — per-distance breakdown of bot shots/damage, visual occlusion and on-screen target size.

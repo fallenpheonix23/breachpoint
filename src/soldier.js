@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { WEAPONS, ABILITIES } from './config.js';
 import { moveBody, overlapsAny, rayAABB, raySphere, L_ALL, L_SHOT, L_MOVE } from './physics.js';
-import { SoldierModel } from './models.js';
+import { SoldierModel } from './character.js';
 
 export const STANCES = {
   stand: { h: 1.8, eye: 1.66, speed: 1.0 },
