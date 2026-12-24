@@ -20,7 +20,7 @@ const shot = async (n) => { if (out) writeFileSync(join(out, n + '.png'), Buffer
 await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
 // 1. the menu path a person takes
 if (part !== '1') {
-label = 'menu'; await send('Page.navigate', { url: `http://localhost:${port}/?fresh` }); await sleep(3000);
+label = 'menu'; await send('Page.navigate', { url: `http://localhost:${port}/` }); await sleep(3000);
 await ev(`document.querySelector('#toAbilities').click()`); await sleep(500);
 for (const c of []) { await ev(`dispatchEvent(new KeyboardEvent('keydown',{code:'${c}',key:'${c === 'Space' ? ' ' : c.slice(3).toLowerCase()}',bubbles:true}))`); await sleep(250); }
 await ev(`document.querySelectorAll('label.lock input').forEach((c)=>{ if (!c.checked) c.click(); })`); await sleep(400); await ev(`document.querySelector('#toDeploy').click()`); await sleep(1500); await shot('menu');
