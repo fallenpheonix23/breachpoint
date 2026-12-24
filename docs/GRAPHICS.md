@@ -56,15 +56,3 @@ Replaced the ~35-primitive rigid soldier with one skinned body per soldier.
   live pose with the weapon dropping beside the body.
 - Hitboxes are unchanged (crouched head is drawn ~0.1 m higher than the head sphere's centre).
 - `tools/soldierpreview.html` — pose sheet (`?team=0|1&gun=ar&t=1.4&cx&cy&cz&lx&yaw`); `node tools/rigtest.js` — NaN/foot/hand/timing check.
-
-## PS2 style (default)
-
-`src/retro.js` holds a single `RETRO.on` switch, set by `Game` from the STYLE setting (`?style=modern` restores the PBR look).
-- **Geometry:** `Sph/Cyl/Tor/Caps/RBox` halve segment counts. Map boxes lose their rounded edges. The soldier is about 5k triangles instead of 12.7k. Caches are keyed by style.
-- **Materials:** `retroMaterial()` strips normal, roughness, metalness and AO maps and goes matte. Originals are kept in `userData.hd`, so switching back to Modern restores them.
-- **Textures:** baked at 128 px with no anisotropy.
-- **Frame:**
-  - 448-line internal resolution, upscaled bilinearly by the browser. No MSAA and no GTAO.
-  - Plain PCF 1024 shadows and fog pulled in to 32–170 m.
-  - A stronger, wider bloom.
-  - `PS2Shader`: 15-bit colour with a 4×4 Bayer dither.

@@ -5,7 +5,7 @@
 // Bone names follow the Mixamo convention so an authored glTF character can replace BODY later
 // without touching the animation code (only the rest positions in BONES would change).
 import * as THREE from 'three';
-import { RETRO, seg as segN, Sph, Cyl, Tor, Caps, RBox } from './retro.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mats } from './models.js';
 import { buildGun } from './guns.js';
@@ -71,7 +71,6 @@ function chainWeights(chain, dir, band) {
 }
 // Vertical tube through superelliptic rings: rings = [[y, rx, rz, cx, cz], ...] top to bottom.
 function tube(rings, seg, ex, weightFn, capTop = false, capBot = false) {
-  seg = segN(seg, 6);
   const pos = [], idx = [];
   const pt = (r, i) => {
     const th = (i / seg) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
@@ -110,9 +109,9 @@ function rigid(geo, bone, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 
   const b = BI[bone];
   return skin(geo, () => [[b, 1]]);
 }
-const rbox = (w, h, d, r) => RBox(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
+const rbox = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
 
-const BODY = {};  // keyed by RETRO.on
+let BODY = null;
 function buildBody() {
   const B = { cloth: [], under: [], armor: [], plate: [], gear: [], glow: [], visor: [] };
   // torso (combat shirt), pelvis to neck
@@ -140,20 +139,20 @@ function buildBody() {
     B.under.push(rigid(rbox(0.03, 0.06, 0.03, 0.012), `${S}Hand`, ax - 0.03 * sx, 0.82, -0.03, 0, 0, 0.3 * sx)); // thumb
     B.under.push(rigid(rbox(0.105, 0.1, 0.28, 0.035), `${S}Foot`, x, 0.05, -0.04));
     B.gear.push(rigid(rbox(0.11, 0.018, 0.29, 0.008), `${S}Foot`, x, 0.006, -0.04));                    // sole
-    B.under.push(rigid(Cyl(0.056, 0.06, 0.13, 12), `${S}Leg`, x, 0.15, 0.005));  // boot shaft
+    B.under.push(rigid(new THREE.CylinderGeometry(0.056, 0.06, 0.13, 12), `${S}Leg`, x, 0.15, 0.005));  // boot shaft
     B.armor.push(rigid(rbox(0.11, 0.12, 0.06, 0.025), `${S}Leg`, x, 0.5, -0.06));                       // knee pad
     B.plate.push(rigid(rbox(0.12, 0.09, 0.14, 0.035), `${S}Arm`, ax + 0.015 * sx, 1.43, 0, 0, 0, -0.25 * sx)); // shoulder pad
     B.armor.push(rigid(rbox(0.08, 0.07, 0.085, 0.025), `${S}ForeArm`, ax, 1.12, 0.01));                  // elbow pad
-    B.gear.push(rigid(Cyl(0.042, 0.042, 0.035, 14), 'Head', 0.11 * sx, 1.6, 0.0, 0, 0, Math.PI / 2)); // ear cup
+    B.gear.push(rigid(new THREE.CylinderGeometry(0.042, 0.042, 0.035, 14), 'Head', 0.11 * sx, 1.6, 0.0, 0, 0, Math.PI / 2)); // ear cup
   }
   B.gear.push(rigid(rbox(0.065, 0.15, 0.1, 0.02), 'RightUpLeg', 0.19, 0.78, 0.0));                       // thigh holster
   B.gear.push(rigid(rbox(0.07, 0.1, 0.08, 0.02), 'LeftUpLeg', -0.185, 0.8, 0.01));                      // dump pouch
   // head: balaclava, helmet, goggles, respirator
-  B.under.push(rigid(Sph(0.1, 18, 14), 'Head', 0, 1.625, -0.005, 0, 0, 0, 0.94, 1.12, 1.04));
-  B.armor.push(rigid(Sph(0.126, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), 'Head', 0, 1.64, 0.008, 0, 0, 0, 1, 0.95, 1.1));
-  B.plate.push(rigid(Cyl(0.129, 0.131, 0.022, 22, 1, true), 'Head', 0, 1.635, 0.008, 0, 0, 0, 1, 1, 1.1)); // helmet band
-  B.visor.push(rigid(Cyl(0.108, 0.104, 0.048, 16, 1, true, Math.PI - 0.95, 1.9), 'Head', 0, 1.6, -0.003, 0, 0, 0, 1, 1, 1.05));
-  B.glow.push(rigid(Cyl(0.106, 0.106, 0.007, 16, 1, true, Math.PI - 0.8, 1.6), 'Head', 0, 1.572, -0.003, 0, 0, 0, 1, 1, 1.05));
+  B.under.push(rigid(new THREE.SphereGeometry(0.1, 18, 14), 'Head', 0, 1.625, -0.005, 0, 0, 0, 0.94, 1.12, 1.04));
+  B.armor.push(rigid(new THREE.SphereGeometry(0.126, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), 'Head', 0, 1.64, 0.008, 0, 0, 0, 1, 0.95, 1.1));
+  B.plate.push(rigid(new THREE.CylinderGeometry(0.129, 0.131, 0.022, 22, 1, true), 'Head', 0, 1.635, 0.008, 0, 0, 0, 1, 1, 1.1)); // helmet band
+  B.visor.push(rigid(new THREE.CylinderGeometry(0.108, 0.104, 0.048, 16, 1, true, Math.PI - 0.95, 1.9), 'Head', 0, 1.6, -0.003, 0, 0, 0, 1, 1, 1.05));
+  B.glow.push(rigid(new THREE.CylinderGeometry(0.106, 0.106, 0.007, 16, 1, true, Math.PI - 0.8, 1.6), 'Head', 0, 1.572, -0.003, 0, 0, 0, 1, 1, 1.05));
   B.gear.push(rigid(rbox(0.1, 0.06, 0.07, 0.025), 'Head', 0, 1.535, -0.085));                          // respirator
   B.under.push(rigid(rbox(0.05, 0.03, 0.03, 0.01), 'Head', 0, 1.72, -0.115));                            // NVG mount
   B.under.push(rigid(rbox(0.02, 0.15, 0.02, 0.008), 'Head', 0.085, 1.74, 0.07, -0.25));                  // antenna
@@ -166,14 +165,14 @@ function buildBody() {
   for (const x of [-0.11, 0, 0.11]) B.gear.push(rigid(rbox(0.08, 0.1, 0.05, 0.015), 'Spine1', x, 1.16, -0.155));
   for (const sx of [-1, 1]) B.armor.push(rigid(rbox(0.06, 0.03, 0.16, 0.012), 'Spine2', 0.12 * sx, 1.44, 0)); // straps
   B.gear.push(rigid(rbox(0.27, 0.33, 0.11, 0.04), 'Spine2', 0, 1.27, 0.19));                             // pack
-  B.gear.push(rigid(Cyl(0.035, 0.035, 0.26, 10), 'Spine2', 0, 1.47, 0.2, 0, 0, Math.PI / 2)); // bedroll
+  B.gear.push(rigid(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 10), 'Spine2', 0, 1.47, 0.2, 0, 0, Math.PI / 2)); // bedroll
   B.glow.push(rigid(rbox(0.03, 0.22, 0.01, 0.004), 'Spine2', 0.09, 1.28, 0.248));
   B.under.push(rigid(rbox(0.35, 0.055, 0.235, 0.02), 'Hips', 0, 0.97, 0));                              // belt
   B.gear.push(rigid(rbox(0.07, 0.08, 0.05, 0.015), 'Hips', -0.13, 0.95, -0.11));                        // belt pouch
   B.gear.push(rigid(rbox(0.1, 0.08, 0.05, 0.015), 'Hips', 0.08, 0.95, 0.125));
-  const out = (BODY[RETRO.on] = {});
-  for (const k in B) out[k] = mergeGeometries(B[k]);
-  return out;
+  BODY = {};
+  for (const k in B) BODY[k] = mergeGeometries(B[k]);
+  return BODY;
 }
 
 // Grip points in gun-local space (unscaled): right wrist behind the pistol grip, left wrist under the
@@ -236,7 +235,7 @@ export class SoldierModel {
   constructor(game, s) {
     this.s = s;
     const M = mats(s.team);
-    const body = BODY[RETRO.on] || buildBody();
+    const body = BODY || buildBody();
     this.root = new THREE.Group();
     this.pose = new THREE.Group(); this.root.add(this.pose);
     // per-instance skeleton

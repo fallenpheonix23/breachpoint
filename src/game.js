@@ -22,7 +22,6 @@ import { Turret } from './turret.js';
 import { raySphere, L_SHOT, L_ALL } from './physics.js';
 import { setHighlight } from './models.js';
 import { Shrek } from './shrek.js';
-import { RETRO, RETRO_LINES, retroScene, PS2Shader } from './retro.js';
 import { mapById } from './maps/index.js';
 import { makeSky, GradeShader, Weather } from './sky.js';
 
@@ -50,16 +49,13 @@ export class Game {
     this.theme = this.mapDef.theme;
     this.autoQuality = opts.quality === 'auto';
     this.Q = QUALITY[this.autoQuality ? 'medium' : opts.quality] || QUALITY.medium;
-    // PS2 style (default): 128 px diffuse textures, no AA/AO, hard low-res shadows — see src/retro.js
-    RETRO.on = opts.style !== 'modern';
-    if (RETRO.on) this.Q = { ...this.Q, aa: false, ao: false, tex: 128, aniso: 1, shadowSize: Math.min(this.Q.shadowSize, 1024), weather: Math.min(this.Q.weather, 0.5) };
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: this.Q.aa, powerPreference: 'high-performance' }));
     // internal render resolution: 100% of native pixels by default (user can lower it)
-    this.maxPR = this.basePR();
+    this.maxPR = Math.min(devicePixelRatio, 2) * Math.min(1, Math.max(0.5, (opts.renderScale ?? 100) / 100));
     this.renderScale = this.maxPR;
     r.setPixelRatio(this.renderScale);
     r.setSize(innerWidth, innerHeight);
-    r.shadowMap.enabled = this.Q.shadows; r.shadowMap.type = RETRO.on ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    r.shadowMap.enabled = this.Q.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = this.theme.exposure ?? 1;
     document.getElementById('app').appendChild(r.domElement);
 
@@ -89,7 +85,6 @@ export class Game {
     this.vm.setLighting(this.theme);
     this.input = new PlayerController(this, r.domElement);
     this.input.sens = opts.sens ?? 1;
-    retroScene(this.scene, RETRO.on); retroScene(this.vm.scene, RETRO.on);
     const envK = this.theme.env ?? 0.4;
     this.scene.traverse((o) => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = (o.material.userData.env ?? 0.8) * envK * LIGHT.env; });
 
@@ -118,21 +113,13 @@ export class Game {
     gu.sat.value = gr.sat ?? 1.15; gu.contrast.value = gr.contrast ?? 1.05; gu.vignette.value = Math.min(0.18, gr.vignette ?? 0.18); gu.grain.value = 0.008;
     if (gr.lift) gu.lift.value.set(...gr.lift); if (gr.gain) gu.gain.value.set(...gr.gain);
     this.composer.addPass(this.grade);
-    if (RETRO.on) {
-      gu.grain.value = 0; gu.vignette.value = 0.1;
-      this.bloom.strength *= 1.35; this.bloom.radius = 0.7;   // the soft PS2 'glow' smear
-      this.ps2 = new ShaderPass(PS2Shader);
-      this.composer.addPass(this.ps2);
-      this.ps2Res();
-    }
     this.fpsAcc = 0; this.fpsN = 0; this.fps = 60; this.dynT = 0;
 
     const uiScale = () => document.documentElement.style.setProperty('--ui', Math.max(0.72, Math.min(1.1, Math.min(innerWidth / 1600, innerHeight / 900))).toFixed(3));
     uiScale();
     this.onResize = () => {
       uiScale();
-      if (RETRO.on) { this.maxPR = this.basePR(); this.renderScale = Math.min(this.renderScale, this.maxPR); r.setPixelRatio(this.renderScale); }
-      r.setSize(innerWidth, innerHeight); this.composer.setSize(innerWidth, innerHeight); this.composer.setPixelRatio(this.renderScale); this.ps2Res();
+      r.setSize(innerWidth, innerHeight); this.composer.setSize(innerWidth, innerHeight); this.composer.setPixelRatio(this.renderScale);
       this.camera.aspect = innerWidth / innerHeight; this.baseFov = this.vfovFor(this.hfov); this.camera.updateProjectionMatrix(); this.vm.resize();
     };
     addEventListener('resize', this.onResize);
@@ -177,8 +164,7 @@ export class Game {
     envScene.add(new THREE.Mesh(this.sky.mesh.geometry, envMat));
     this.scene.environment = pm.fromScene(envScene, 0.035, 0.1, 2500).texture;
     envMat.dispose(); pm.dispose();
-    // PS2 draw distance: fog closes in much sooner (still < 15% at the 45 m readability limit)
-    this.scene.fog = RETRO.on ? new THREE.Fog(th.fog.color, Math.min(th.fog.near, 32), Math.min(th.fog.far, 170)) : new THREE.Fog(th.fog.color, th.fog.near, th.fog.far);
+    this.scene.fog = new THREE.Fog(th.fog.color, th.fog.near, th.fog.far);
     this.scene.background = new THREE.Color(th.fog.color);
     this.hemi = new THREE.HemisphereLight(th.hemi.sky, th.hemi.ground, th.hemi.intensity * LIGHT.hemi);
     this.scene.add(this.hemi);
@@ -702,12 +688,6 @@ export class Game {
       this.shakeT = Math.max(0, this.shakeT - dt * 1.8);
     }
   }
-  // native pixels × the user's render scale; in PS2 style capped at a ~448-line frame (upscaled softly by the browser)
-  basePR() {
-    const pr = Math.min(devicePixelRatio, 2) * Math.min(1, Math.max(0.5, (this.opts.renderScale ?? 100) / 100));
-    return RETRO.on ? Math.min(pr, RETRO_LINES / innerHeight) : pr;
-  }
-  ps2Res() { if (this.ps2) this.ps2.uniforms.res.value.set(innerWidth * this.renderScale, innerHeight * this.renderScale); }
   dynamicResolution(dt) {
     this.fpsAcc += dt; this.fpsN++;
     if (this.fpsAcc < 1.5) return;
@@ -721,7 +701,7 @@ export class Game {
     if (Math.abs(s - this.renderScale) > 0.001) {
       this.renderScale = s;
       this.renderer.setPixelRatio(s); this.composer.setPixelRatio(s);
-      this.renderer.setSize(innerWidth, innerHeight); this.composer.setSize(innerWidth, innerHeight); this.ps2Res();
+      this.renderer.setSize(innerWidth, innerHeight); this.composer.setSize(innerWidth, innerHeight);
     }
   }
   render() {

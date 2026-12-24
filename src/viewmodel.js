@@ -1,6 +1,6 @@
 // First-person weapon + gloved hands, rendered in its own scene on top of the world.
 import * as THREE from 'three';
-import { RETRO, seg as segN, Sph, Cyl, Tor, Caps, RBox } from './retro.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TEAM_COLORS } from './config.js';
 import { buildGun } from './guns.js';
 
@@ -32,7 +32,7 @@ export class Viewmodel {
     const sleeve = new THREE.MeshStandardMaterial({ color: team ? 0x5a2a2c : 0x24405e, roughness: 0.8 });
     const band = new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM_COLORS[team]).multiplyScalar(3) });
     const rb = (w, h, d, m, x, y, z, parent, r = 0.015) => {
-      const mesh = new THREE.Mesh(RBox(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), m);
+      const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), m);
       mesh.position.set(x, y, z); parent.add(mesh); return mesh;
     };
     const hand = (x, y, z, rx, ry, len) => {

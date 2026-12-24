@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { applyWeathering } from '../weathering.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RETRO, Sph, Cyl, RBox } from '../retro.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { World, L_ALL, L_MOVE, L_SHOT } from '../physics.js';
 export const LAYERS = { all: L_ALL, move: L_MOVE, shot: L_SHOT, visual: 0 };
 import { NavGrid } from '../nav.js';
@@ -121,20 +121,20 @@ export class MapKit {
     if (o.visible === false || !mat) return;
     const w = x1 - x0, h = y1 - y0, d = z1 - z0;
     const r = Math.min(o.r || 0, w / 2.01, h / 2.01, d / 2.01);
-    const g = r > 0.005 && !RETRO.on ? RBox(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d);
+    const g = r > 0.005 ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d);
     g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     this.put(g, mat);
   }
   cbox(cx, cz, w, d, y0, y1, mat, o) { this.box(cx - w / 2, y0, cz - d / 2, cx + w / 2, y1, cz + d / 2, mat, o); }
   geo(g, mat) { this.put(g, mat); }
   cyl(cx, cz, r, y0, y1, mat, o = {}) {
-    const g = Cyl(o.rTop ?? r, r, y1 - y0, o.seg || 12);
+    const g = new THREE.CylinderGeometry(o.rTop ?? r, r, y1 - y0, o.seg || 12);
     g.translate(cx, (y0 + y1) / 2, cz);
     this.put(g, mat);
     if (o.collide) this.world.add(this.X(cx) - r * 0.85, y0 + this.yOff, cz - r * 0.85, this.X(cx) + r * 0.85, y1 + this.yOff, cz + r * 0.85, mat);
   }
   sphere(cx, cy, cz, r, mat, sx = 1, sy = 1, sz = 1) {
-    const g = Sph(r, 10, 7);
+    const g = new THREE.SphereGeometry(r, 10, 7);
     g.scale(sx, sy, sz); g.translate(cx, cy, cz);
     this.put(g, mat);
   }
@@ -396,7 +396,7 @@ export class MapKit {
     this.cbox(x, z, cw - 0.2, cd - 0.15, 1.5, 1.6, mat, { r: 0.05, collide: false });
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
       const wx = axis === 'x' ? x + a * 1.35 : x + b * 0.85, wz = axis === 'x' ? z + b * 0.85 : z + a * 1.35;
-      const g = Cyl(0.34, 0.34, 0.26, 14);
+      const g = new THREE.CylinderGeometry(0.34, 0.34, 0.26, 14);
       g.rotateZ(Math.PI / 2); if (axis !== 'x') g.rotateY(0); else g.rotateY(Math.PI / 2);
       g.translate(wx, 0.34, wz); this.put(g, 'rubber');
     }

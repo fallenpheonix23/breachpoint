@@ -1,7 +1,7 @@
 // Weapon models with a distinct colour identity per gun. Used by the first-person
 // viewmodel and the loadout turntable. Local space: barrel points -Z, origin at the grip.
 import * as THREE from 'three';
-import { RETRO, seg as segN, Sph, Cyl, Tor, Caps, RBox } from './retro.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const FINISH = {
   ar:      { body: 0x2b2f36, poly: 0xc9b08a, accent: 0x19c3b4, metal: 0x3a4048, glow: [0.4, 3.6, 3.2] },
@@ -24,11 +24,11 @@ export function buildGun(id) {
   };
   const g = new THREE.Group();
   const rb = (w, h, d, mat, x, y, z, r = 0.012, rx = 0) => {
-    const m = new THREE.Mesh(RBox(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), mat);
+    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), mat);
     m.position.set(x, y, z); m.rotation.x = rx; g.add(m); return m;
   };
   const cyl = (r, len, mat, x, y, z, parent = g, seg = 16) => {
-    const m = new THREE.Mesh(Cyl(r, r, len, seg), mat);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
     m.rotation.x = Math.PI / 2; m.position.set(x, y, z); parent.add(m); return m;
   };
   const out = { group: g, mats: M };
@@ -58,7 +58,7 @@ export function buildGun(id) {
     rb(0.038, 0.02, 0.047, M.accent, 0, -0.24, -0.06, 0.005, 0.08);
     rb(0.036, 0.095, 0.042, M.poly, 0, -0.085, 0.07, 0.01, -0.25);
     rb(0.016, 0.05, 0.18, M.poly, 0, -0.01, 0.2, 0.006); rb(0.03, 0.07, 0.016, M.accent, 0, -0.01, 0.29, 0.006);
-    const ring = new THREE.Mesh(Tor(0.022, 0.005, 8, 24), M.accent); ring.position.set(0, 0.09, -0.05); g.add(ring);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.005, 8, 24), M.accent); ring.position.set(0, 0.09, -0.05); g.add(ring);
     rb(0.006, 0.006, 0.002, M.red, 0, 0.09, -0.05, 0.001);
     out.sightY = 0.09; out.muzzle = new THREE.Vector3(0, 0.012, -0.43);
   } else if (id === 'hmg') {
