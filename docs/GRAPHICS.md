@@ -1,4 +1,27 @@
-# Graphics pass (2026-12-05)
+# Graphics
+
+## Realism pass (2026-12-24)
+Scanned materials, a photographed sky, an authored soldier and architectural dressing. Sections further down
+describe the 2026-12-05 pass that this builds on; the soldier and sky described there are replaced.
+- **Assets** (`src/assets.js`): 11 Poly Haven scans (1K colour / normal / AO-rough-metal) + HDR sky, loaded before a match.
+  `SCANS` holds each scan's mean and target brightness, plus `keep` (own hue kept) and `contrast`; map palettes still tint them.
+- **Sky** (`src/sky.js` `hdrSky`): HDRI turned so its sun matches the theme's `sunDir`; the same dome lights the scene and sets the haze colour.
+- **Soldier** (`src/charasset.js`): Mixamo "Vanguard", refitted at load to the game's own skeleton, driven by the existing procedural
+  animation. 11.4k tris, 2 draw calls. Team colours come from a shader in `src/models.js`.
+- **Guns** (`src/guns.js`) rebuilt from extruded/lathed parts; **first-person arms** (`src/viewmodel.js`) are cut from the soldier mesh.
+- **Architecture** (`src/maps/detail.js`, map field `detail: 'town' | 'works'`): plinths, string courses, sills, shutters, windows,
+  cornices, downpipes, lanterns, ivy, weeds, pipe runs, piers, framed crates, sack stacks, and roofs beyond the walls.
+  Visual only: no colliders, so navigation, cover and bot sightlines are unchanged.
+- **fps** (Apple-silicon Mac, headless Chrome, uncapped, 1366×768, one view each): Ashgrove Low ~210, Medium ~95, High ~51;
+  Kilnworks Medium ~82.
+- `node tools/mapcost.js [map]` prints build time and triangles; `tools/gunpreview.html` shows the guns;
+  `?shot=…&vm`, `&vm=ads|reload|punch` freezes first-person poses.
+
+### Known limits
+- Scans add ~20 MB to the first load and are 1K at every quality level.
+- The Ashgrove crane is still plain boxes. The fire/abilities effects were not touched.
+
+# Earlier pass (2026-12-05)
 
 Goal: as realistic as the browser renderer allows, without breaking the map readability rules
 (mid-tone surfaces, no dark corners, palette distinct from team blue/red) or the 60 fps target.
@@ -33,26 +56,3 @@ Material bake: one-off at load, a few ms on the GPU. Texture memory on High ≈ 
 - `tools/texpreview.html` — every baked material, lit, on one screen (`?size=1024`).
 - `tools/texmeans.html` — mean albedo old vs new (for the `GAIN` table).
 - `?fpslog` — prints fps to the console every 1.5 s.
-
-## Known limits
-- Soldiers: procedural rigged body (below), not scanned/sculpted — no faces (balaclava + goggles), no cloth sim.
-- The sky is the stylised gradient dome; IBL uses it, so a richer sky would also improve lighting.
-- Cobble/kiln-stone pattern is Voronoi-based and reads slightly "crazy paving" on vertical kiln walls.
-
-## Soldiers (src/character.js)
-Replaced the ~35-primitive rigid soldier with one skinned body per soldier.
-- **Mesh:** smooth superelliptic tubes for torso/trousers/sleeves with blended joint weights (no seams at
-  knees/elbows/hips), plus rigid gear: plate carrier, pouches, pack, helmet + band, goggles, respirator,
-  ear cups, knee/elbow pads, gloves, boots. ~12.7k tris, 7 draw calls (was ~35), shared by all soldiers;
-  each soldier only owns its skeleton.
-- **Rig:** Mixamo bone names (Hips, Spine, Spine1, Spine2, Neck, Head, Left/Right Shoulder/Arm/ForeArm/Hand,
-  UpLeg/Leg/Foot/ToeBase), so an authored glTF character can be swapped in later by replacing `BODY` and
-  the rest positions in `BONES`.
-- **Animation (procedural, ~0.01 ms/soldier):** speed-matched gait with analytic two-bone IK foot planting
-  (sweep clamped to leg reach, toe-off pitch, strafing/backpedal follow the velocity direction), hip bob,
-  bladed rifle stance with spine twist, aim pitch spread over the spine, two-hand IK onto per-weapon grip
-  points, low-ready when sprinting, kneel when crouched still, crawl when prone, jump tuck, cover peek lean,
-  punch (right hand leaves the grip), reload (left hand to magwell, gun cants), death fall blended from the
-  live pose with the weapon dropping beside the body.
-- Hitboxes are unchanged (crouched head is drawn ~0.1 m higher than the head sphere's centre).
-- `tools/soldierpreview.html` — pose sheet (`?team=0|1&gun=ar&t=1.4&cx&cy&cz&lx&yaw`); `node tools/rigtest.js` — NaN/foot/hand/timing check.

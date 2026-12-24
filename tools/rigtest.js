@@ -1,6 +1,7 @@
 // Rig smoke test: builds a rigged soldier in Node, cycles every stance, checks for NaNs, planted feet
 // and hand-on-gun error, and times the per-frame animation update. Usage: node tools/rigtest.js
 import * as THREE from 'three';
+await (await import('../src/charasset.js')).loadCharacter();
 const { SoldierModel } = await import('../src/character.js');
 const scene = new THREE.Scene();
 const s = { team: 1, weaponId: 'ar', pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0.7, pitch: 0.2,
@@ -21,5 +22,5 @@ s.alive = false; for (let i = 0; i < 60; i++) m.update(1/60); console.log('dead 
 s.alive = true; s.stance='stand'; s.vel.set(3,0,-3);
 const t0 = performance.now(); for (let i = 0; i < 6000; i++) m.update(1/60);
 console.log('update ms/soldier', ((performance.now()-t0)/6000).toFixed(4));
-const tri = Object.values(m.pose.children).filter(c=>c.isSkinnedMesh).reduce((a,c)=>a+c.geometry.attributes.position.count/3,0);
+const tri = Object.values(m.pose.children).filter(c=>c.isSkinnedMesh).reduce((a,c)=>a+c.geometry.index.count/3,0);
 console.log('body tris', tri, 'meshes', m.pose.children.filter(c=>c.isSkinnedMesh).length);

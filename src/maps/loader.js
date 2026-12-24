@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MapKit } from './kit.js';
 import { L_ALL } from '../physics.js';
+import { decorate, drawnByDetail } from './detail.js';
 import { setWeatherFloors } from '../weathering.js';
 
 const DIRS = { '+x': [1, 0], '-x': [-1, 0], '+z': [0, 1], '-z': [0, -1] };
@@ -34,11 +35,11 @@ function transform(e, xf) {
   return o;
 }
 
-function buildEntity(kit, e) {
+function buildEntity(kit, e, hidden = false) {
   const L = { layer: e.layer || 'all' };
   const vis = e.layer === 'visual' ? { collide: false } : {};
   switch (e.type) {
-    case 'box': kit.box(e.min[0], e.min[1], e.min[2], e.max[0], e.max[1], e.max[2], e.mat, { ...L, ...vis, r: e.round || 0 }); break;
+    case 'box': kit.box(e.min[0], e.min[1], e.min[2], e.max[0], e.max[1], e.max[2], e.mat, { ...L, ...vis, r: e.round || 0, visible: !hidden }); break;
     case 'ground': kit.at(e.y || 0, () => kit.ground(...e.rect, e.mat)); break;
     case 'floor': kit.floorSlab(...e.rect, e.y, e.t ?? 0.3, e.mat, e.holes || [], { ...L, ...vis }); break;
     case 'ramp': kit.ramp(...e.rect, e.dir, e.y0, e.y1, e.mat, { ...L, thick: e.thick }); break;
@@ -107,7 +108,9 @@ export function buildFromData(scene, T, data) {
   setWeatherFloors(kit.floors);
   const xf = makeXf(data.symmetry);
   const all = (list) => { const out = [...(list || [])]; if (xf) for (const e of list || []) { const t = transform(e, xf); if (t) out.push(t); } return out; };
-  for (const e of all(data.geometry)) buildEntity(kit, e);
+  const ents = all(data.geometry);
+  for (const e of ents) buildEntity(kit, e, drawnByDetail(data, e));
+  decorate(kit, data, ents);
   for (const a of all(data.areas)) {
     const [x0, z0, x1, z1] = a.rect;
     kit.zone(x0, z0, x1, z1, a.name, a.kind || 'AREA', a.hint || '', { y0: a.y?.[0], y1: a.y?.[1], tag: a.tag, key: a.key, floor: a.floor });

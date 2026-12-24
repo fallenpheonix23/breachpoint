@@ -23,6 +23,7 @@ import { raySphere, L_SHOT, L_ALL } from './physics.js';
 import { setHighlight } from './models.js';
 import { Shrek } from './shrek.js';
 import { mapById } from './maps/index.js';
+import { A } from './assets.js';
 import { makeSky, GradeShader, Weather } from './sky.js';
 
 export const QUALITY = {
@@ -33,7 +34,7 @@ export const QUALITY = {
 
 // Realism lighting balance on top of each map theme: less flat ambient, more sky-based IBL (directional fill) and sun.
 // Sun:shade ≈ 3:1 — real daylight is harsher, but shaded areas must stay mid-tone for readability.
-const LIGHT = { hemi: 0.75, env: 2.8, sun: 1.3 };
+const LIGHT = { hemi: 0.95, env: 3.2, sun: 1.45 };
 const RR = {};
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _e = new THREE.Vector3(), _n = new THREE.Vector3();
 const _l = new THREE.Vector3(), _f = new THREE.Vector3();
@@ -66,7 +67,7 @@ export class Game {
     this.baseFov = this.vfovFor(this.hfov);
     this.camera.fov = this.baseFov; this.camera.updateProjectionMatrix();
     this.setupWorldLighting();
-    this.T = makeTextures(r, { size: this.Q.tex, aniso: this.Q.aniso });
+    this.T = makeTextures(r, { size: this.Q.tex, aniso: this.Q.aniso, scans: A.scans });
     this.map = buildMap(this.scene, this.T, this.mapDef);
     this.weather = new Weather(this.scene, this.theme.weather, this.Q.weather);
     this.world = this.map.world;
@@ -142,7 +143,10 @@ export class Game {
     // ?shot=x,y,z,yawDeg,pitchDeg — frozen camera pose for repeatable screenshots (render comparisons)
     this.fpsLog = new URLSearchParams(location.search).has('fpslog');
     const shot = new URLSearchParams(location.search).get('shot');
-    if (shot) { const v = shot.split(',').map(Number); this.shotPose = v; this.paused = true; this.pauseEl.classList.add('hidden'); document.body.classList.add('shot'); }
+    const vmq = new URLSearchParams(location.search).get('vm'); this.shotVm = vmq !== null; // &vm shows the weapon in a frozen shot, &vm=ads aims it
+    if (shot) { const v = shot.split(',').map(Number); this.shotPose = v; this.paused = true; this.pauseEl.classList.add('hidden'); document.body.classList.add('shot');
+      for (const s of this.soldiers) { if (!s.isPlayer) for (let i = 0; i < 40; i++) s.model.update(1 / 60); }
+      if (this.shotVm) { if (vmq === 'ads') this.player.adsT = 1; if (vmq === 'reload') this.player.reloading = true; if (vmq === 'punch') this.vm.onPunch(); for (let i = 0; i < (vmq === 'punch' ? 6 : 60); i++) this.vm.update(1 / 60, this.player, { dx: 0, dy: 0 }); } }
     this.renderer.compile(this.scene, this.camera);
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
@@ -151,21 +155,19 @@ export class Game {
   vfovFor(hfov) { return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(hfov) / 2) / (innerWidth / innerHeight))); }
   setupWorldLighting() {
     const th = this.theme;
-    this.sky = makeSky(th);
+    this.sky = makeSky(th, A.sky);
     this.scene.add(this.sky.mesh);
     this.sunDir = this.sky.sunDir.clone();
     // image-based light from this map's own sky (not a generic studio): reflections and ambient fill match the
     // sky colour and the sun side. The sun disc is toned down here because the directional light already carries it.
     const pm = new THREE.PMREMGenerator(this.renderer);
     const envScene = new THREE.Scene(), envMat = this.sky.mesh.material.clone();
-    envMat.uniforms.sunColor.value = envMat.uniforms.sunColor.value.clone().multiplyScalar(0.3);
-    envMat.uniforms.time.value = 0;
-    envMat.uniforms.top.value = envMat.uniforms.top.value.clone().lerp(envMat.uniforms.horizon.value, 0.55);   // stylised zenith is darker than a real sky's irradiance
+    this.sky.toEnv(envMat);
     envScene.add(new THREE.Mesh(this.sky.mesh.geometry, envMat));
     this.scene.environment = pm.fromScene(envScene, 0.035, 0.1, 2500).texture;
     envMat.dispose(); pm.dispose();
-    this.scene.fog = new THREE.Fog(th.fog.color, th.fog.near, th.fog.far);
-    this.scene.background = new THREE.Color(th.fog.color);
+    this.scene.fog = new THREE.Fog(this.sky.haze || th.fog.color, th.fog.near, th.fog.far);
+    this.scene.background = this.scene.fog.color.clone();
     this.hemi = new THREE.HemisphereLight(th.hemi.sky, th.hemi.ground, th.hemi.intensity * LIGHT.hemi);
     this.scene.add(this.hemi);
     const sun = (this.sun = new THREE.DirectionalLight(th.sun.color, th.sun.intensity * LIGHT.sun));
@@ -707,7 +709,7 @@ export class Game {
   render() {
     const r = this.renderer;
     this.composer.render();
-    if (this.player.alive && !this.thirdPerson && !this.shotPose) {
+    if (this.player.alive && !this.thirdPerson && (!this.shotPose || this.shotVm)) {
       r.autoClear = false;
       r.clearDepth();
       r.render(this.vm.scene, this.vm.cam);

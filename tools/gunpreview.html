@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- All five weapons, side on. Serve the repo root and open /tools/gunpreview.html (?yaw=radians) -->
+<html><head><meta charset="utf-8"><title>Gun preview</title><style>html,body{margin:0;overflow:hidden}</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildGun } from '../src/guns.js';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x9aa0a6); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const k = new THREE.DirectionalLight(0xfff2dd, 3); k.position.set(2, 3, 2); s.add(k);
+const yaw = +(new URLSearchParams(location.search).get('yaw') || 1.75);
+['ar', 'smg', 'hmg', 'shotgun', 'sniper'].forEach((id, i) => { const g = buildGun(id).group; const h = new THREE.Group(); h.add(g); h.rotation.y = yaw; h.position.set(i % 2 ? 0.75 : -0.65, 0.62 - Math.floor(i / 2) * 0.58, 0); s.add(h); });
+const c = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.1, 50); c.position.set(0, 0.05, 3.7); c.lookAt(0, 0.02, 0); r.render(s, c);
+</script></body></html>

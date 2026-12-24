@@ -182,7 +182,7 @@ void main(){
 // linear albedo gain per material: matches the mean brightness of the canvas textures the maps were tuned with
 const GAIN = {plaster: 1.18, tiles: 1.19, wood: 0.8, stone: 0.95, concrete: 0.91, plate: 0.69, corrugated: 1.29, roof: 0.48, asphalt: 0.42, grass: 1.23, cloth: 1.41};
 const KEY = new Set(['plaster', 'stone', 'concrete', 'wood', 'metal', 'brick']);
-export function bakeMaterials(renderer, size = 512, aniso = 8) {
+export function bakeMaterials(renderer, size = 512, aniso = 8, skip = {}) {
   const out = {};
   const scene = new THREE.Scene(), cam = new THREE.Camera();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -192,6 +192,7 @@ export function bakeMaterials(renderer, size = 512, aniso = 8) {
   const rts = {};
   const getRT = (n) => rts[n] || (rts[n] = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }));
   for (const [name, def] of Object.entries(MATS)) {
+    if (skip[name]) continue; // a scanned version exists
     const n = KEY.has(name) ? size : Math.max(128, size >> 1);
     const mat = new THREE.RawShaderMaterial({ vertexShader: VS, fragmentShader: fragFor(def.glsl), uniforms: { pass: { value: 0 }, texel: { value: 1 / n }, strength: { value: def.strength }, gain: { value: GAIN[name] ?? 1 } }, depthTest: false, depthWrite: false });
     quad.material = mat;

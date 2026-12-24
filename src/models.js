@@ -2,46 +2,65 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TEAM_COLORS } from './config.js';
-import { buildGun } from './guns.js';
+import { CHAR } from './charasset.js';
 
 let cache = {};
-// Enemy-visibility highlight: 'standard' | 'strong' | 'off'. The player is always on team 0 (blue),
+// Enemy-visibility highlight: 'natural' | 'standard' | 'strong' | 'off'. The player is always on team 0 (blue),
 // so team 1 (red) is always the enemy. Soldier materials ignore distance fog.
-let HIGHLIGHT = 'standard';
-export function setHighlight(level) { HIGHLIGHT = level || 'standard'; cache = {}; }
-function addRim(mat, color, strength, base) {
-  if (strength <= 0 && base <= 0) return mat;
-  const rim = new THREE.Color(color).multiplyScalar(strength), flat = new THREE.Color(color).multiplyScalar(base);
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.rimColor = { value: rim }; sh.uniforms.flatColor = { value: flat };
+let HIGHLIGHT = 'natural';
+export function setHighlight(level) { HIGHLIGHT = level || 'natural'; cache = {}; }
+// [rim, flat] emissive strength for [ally, enemy]
+const LEVELS = { natural: [[0.03, 0], [0.1, 0]], standard: [[0.6, 0], [1.6, 0]], strong: [[0.8, 0], [3.2, 0.22]], off: [[0, 0], [0, 0]] };
+// Armour paint per team (linear): allies worn slate-grey, enemies coyote tan. Stripes carry the team colour.
+const PAINT = [[0.075, 0.092, 0.112], [0.3, 0.2, 0.115]];
+const FABRIC = [[0.75, 0.9, 1.15], [1.2, 1.0, 0.75]];
+
+function soldierMaterial(team, visor) {
+  const [rim, flat] = (LEVELS[HIGHLIGHT] || LEVELS.natural)[team], tc = new THREE.Color(TEAM_COLORS[team]);
+  const m = new THREE.MeshStandardMaterial({ map: CHAR?.map || null, normalMap: CHAR?.normalMap || null, roughness: visor ? 0.12 : 1, metalness: visor ? 0.6 : 0, fog: false });
+  m.userData.env = visor ? 1.6 : 0.8;
+  if (!m.map) return m; // headless tools
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { rimColor: { value: tc.clone().multiplyScalar(rim) }, flatColor: { value: tc.clone().multiplyScalar(flat) },
+      teamCol: { value: tc.clone().multiplyScalar(0.55) }, paint: { value: new THREE.Vector3(...PAINT[team]) }, fabric: { value: new THREE.Vector3(...FABRIC[team]) } });
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 rimColor; uniform vec3 flatColor;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += rimColor * pow(rim, 2.0) + flatColor; }');
+      .replace('#include <common>', `#include <common>
+        uniform vec3 rimColor, flatColor, teamCol, paint, fabric;
+        float cHash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
+        float cNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(cHash(i), cHash(i + vec2(1,0)), f.x), mix(cHash(i + vec2(0,1)), cHash(i + 1.), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `
+        vec3 src = texture2D(map, vMapUv).rgb;                          // the painted texture is also the material mask
+        float hi = max(src.r, max(src.g, src.b)), lum = dot(src, vec3(.3, .59, .11));
+        float stripe = smoothstep(.06, .2, src.r - 4.*max(src.g, src.b));
+        float armour = smoothstep(.16, .34, src.r) * smoothstep(1.15, 1.5, src.r/max(src.b, .01)) * (1. - stripe);
+        float chip = smoothstep(.02, .05, src.r) * (1. - smoothstep(.16, .3, src.r)) * smoothstep(1.4, 1.9, src.r/max(src.b, .005)) * (1. - stripe);
+        float steel = smoothstep(.0, .05, src.b - src.r) * (1. - armour);
+        float soft = (1. - armour)*(1. - chip)*(1. - stripe)*(1. - steel);
+        float grime = cNoise(vMapUv*9.)*.55 + cNoise(vMapUv*31.)*.3 + cNoise(vMapUv*110.)*.15;
+        vec2 wv = vMapUv*620.; float weave = .5 + .5*sin(wv.x)*sin(wv.y);
+        vec3 c = src * mix(vec3(1.), fabric*(1.25 + weave*.5), soft);
+        c = mix(c, paint*(lum/.5)*1.05, armour);
+        c = mix(c, vec3(.11, .1, .09), chip*.75);
+        c = mix(c, teamCol*(.6 + src.r), stripe);
+        c *= mix(1.1, .62, smoothstep(.45, .8, grime));                 // dust and handling wear
+        c = mix(c, vec3(.2, .165, .12), smoothstep(.62, .85, grime)*.35*(armour + stripe));
+        diffuseColor.rgb *= ${visor ? 'vec3(.02, .025, .03)' : 'c'};`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        ${visor ? '' : `roughnessFactor = mix(.92, .5, clamp(armour + stripe, 0., 1.)); roughnessFactor = mix(roughnessFactor, .36, clamp(chip + steel, 0., 1.));
+        roughnessFactor = clamp(roughnessFactor + (grime - .5)*.35, .25, 1.);`}`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        ${visor ? '' : 'metalnessFactor = clamp(chip*.8 + steel*.85, 0., .9);'}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += rimColor*pow(rim, 3.) + flatColor; }`);
   };
-  mat.customProgramCacheKey = () => `rim-${strength}-${base}-${color}`;
-  return mat;
+  m.customProgramCacheKey = () => `soldier-${visor}`;
+  return m;
 }
 export function mats(team) {
-  if (cache[team]) return cache[team];
-  const tc = new THREE.Color(TEAM_COLORS[team]);
-  const enemy = team === 1;
-  const lv = { standard: enemy ? [1.6, 0] : [0.6, 0], strong: enemy ? [3.2, 0.22] : [0.8, 0], off: [0, 0] }[HIGHLIGHT] || [1.6, 0];
-  const R = (m) => { m.fog = false; return addRim(m, TEAM_COLORS[team], lv[0], lv[1]); };
-  const m = {
-    armor: R(new THREE.MeshStandardMaterial({ color: team ? 0x8c2a2a : 0x1f3f6a, roughness: 0.45, metalness: 0.3 })),
-    plate: R(new THREE.MeshStandardMaterial({ color: team ? 0xff5a3a : 0x3f8ae0, roughness: 0.35, metalness: 0.35 })),
-    cloth: R(new THREE.MeshStandardMaterial({ color: team ? 0x6a3a32 : 0x34485a, roughness: 0.9 })),
-    under: R(new THREE.MeshStandardMaterial({ color: team ? 0x3a2020 : 0x1b2430, roughness: 0.8 })),
-    gear: R(new THREE.MeshStandardMaterial({ color: team ? 0x8a5a40 : 0x5a6a58, roughness: 0.85 })),
-    glow: new THREE.MeshBasicMaterial({ color: tc.clone().multiplyScalar(4.5), fog: false }),
-    visor: R(new THREE.MeshStandardMaterial({ color: 0x0a0f16, roughness: 0.05, metalness: 0.9, emissive: tc.clone().multiplyScalar(0.8) })),
-  };
-  cache[team] = m;
-  return m;
+  return (cache[team] ||= { body: soldierMaterial(team, false), visor: soldierMaterial(team, true) });
 }
 const G = {};
 const rbox = (w, h, d, r) => { const k = `${w}|${h}|${d}|${r}`; return G[k] || (G[k] = new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1))); };
-const caps = (r, l) => { const k = `c${r}|${l}`; return G[k] || (G[k] = new THREE.CapsuleGeometry(r, l, 4, 10)); };
 
 export function buildTurretModel(team) {
   const root = new THREE.Group();

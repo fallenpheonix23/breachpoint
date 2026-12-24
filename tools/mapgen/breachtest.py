@@ -30,7 +30,7 @@ data = dict(
            'sun': {'color': '#fff1dc', 'intensity': 2.3}, 'hemi': {'sky': '#e2e8f0', 'ground': '#a49a86', 'intensity': 1.1},
            'fog': {'color': '#dcdfe3', 'near': 120, 'far': 400}, 'exposure': 1.0, 'env': 0.4, 'grade': {'sat': 1.0, 'contrast': 1.02, 'vignette': 0.1},
            'bloom': 0.2, 'weather': 'none', 'ambient': 'town', 'stepOut': 'stone'},
-    materials={'wall': dict(tex='concrete', color='#a7a197', scale=3, rough=0.9), 'floor': dict(tex='concrete', color='#8f8b84', scale=3, rough=0.95),
+    detail='works', materials={'wall': dict(tex='concrete', color='#a7a197', scale=3, rough=0.9), 'floor': dict(tex='cfloor', color='#8f8b84', scale=4, rough=1.3, normal=1),
                'trim': dict(tex='metal', color='#6f7a55', scale=2, rough=0.6), 'crate': dict(tex='wood', color='#9a9486', scale=1.5, rough=0.8)},
     geometry=E,
     objectives=[dict(id='A', name='Site A', rect=[-6, 8, 6, 16], order=0), dict(id='B', name='Site B', rect=[-6, -30, 6, -22], order=1)],

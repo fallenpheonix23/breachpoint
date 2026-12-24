@@ -251,11 +251,13 @@ export function makeTextures(renderer, opts = {}) {
   if (opts.bake !== false) {
     try {
       const t0 = performance.now();
-      const B = bakeMaterials(renderer, opts.size || 512, aniso);
+      const B = bakeMaterials(renderer, opts.size || 512, aniso, opts.scans || {});
       for (const [k, v] of Object.entries(B)) { if (T[k]) { T[k].map.dispose(); T[k].normalMap.dispose(); } T[k] = v; }
       console.info(`[texgen] baked ${Object.keys(B).length} materials @${opts.size || 512}px in ${(performance.now() - t0).toFixed(0)} ms`);
     } catch (e) { console.warn('[texgen] bake failed, using canvas textures', e); }
   }
+  // scanned surfaces win over both procedural sets
+  for (const [k, v] of Object.entries(opts.scans || {})) { for (const t of [v.map, v.normalMap, v.ormMap]) if (t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; } T[k] = v; }
   return T;
 }
 

@@ -68,8 +68,9 @@ export class MapKit {
         map: tex ? tex.map : null, normalMap: tex ? tex.normalMap : null,
         side: o.side || THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1,
       });
+      if (tex?.tint) { m.color.r *= tex.tint[0]; m.color.g *= tex.tint[1]; m.color.b *= tex.tint[2]; }
       if (tex) m.normalScale.set(o.normal ?? 0.8, o.normal ?? 0.8);
-      if (tex && !o.transparent && !o.emissive) applyWeathering(m, { macro: o.macro, grime: o.grime });
+      if (tex && !o.transparent && !o.emissive) applyWeathering(m, { macro: o.macro, grime: o.grime, streak: o.streak, tone: tex.tone });
       if (tex && tex.ormMap) { m.aoMap = tex.ormMap; m.aoMapIntensity = o.ao ?? 1; m.roughnessMap = tex.ormMap; m.metalnessMap = tex.ormMap; }
       if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.emissiveIntensity ?? 1; }
       m.userData.env = o.env ?? 0.4;
@@ -518,11 +519,11 @@ export class MapKit {
     this.extras.push(m);
   }
   water(x0, z0, x1, z1, y, color = 0x1aa7b8, deep = 0x0b4f6b) {
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.08, metalness: 0.1, normalMap: this.T.waterNormal, transparent: true, opacity: 0.92 });
-    mat.normalScale.set(0.6, 0.6);
-    mat.userData.env = 1.2;
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.06, metalness: 0.0, normalMap: this.T.waterNormal, transparent: true, opacity: 0.94 });
+    mat.normalScale.set(0.28, 0.28);
+    mat.userData.env = 0.75; mat.color.multiplyScalar(0.35);
     mat.normalMap = this.T.waterNormal.clone(); mat.normalMap.needsUpdate = true;
-    mat.normalMap.repeat.set((x1 - x0) / 12, (z1 - z0) / 12);
+    mat.normalMap.repeat.set((x1 - x0) / 4.5, (z1 - z0) / 4.5);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mat);
     m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
     m.receiveShadow = true;

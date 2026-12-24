@@ -2,6 +2,7 @@ import * as THREE from 'three';
 const noop = () => {};
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'getImageData' || k === 'createImageData') ? () => ({ data: new Uint8ClampedArray(4) }) : (k.startsWith && k.startsWith('create')) ? () => ({ addColorStop: noop }) : noop, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d }) };
+await (await import('../src/charasset.js')).loadCharacter();
 const { Game } = await import('../src/game.js');
 const { buildMap } = await import('../src/map.js');
 const { MAPS } = await import('../src/maps/index.js');

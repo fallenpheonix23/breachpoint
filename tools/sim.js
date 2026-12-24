@@ -4,6 +4,7 @@ const noop = () => {};
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'getImageData' || k === 'createImageData') ? () => ({ data: new Uint8ClampedArray(4) }) : (typeof k === 'string' && k.startsWith('create')) ? () => ({ addColorStop: noop }) : noop, set: () => true });
 globalThis.document = { createElement: () => ({ width: 64, height: 64, getContext: () => ctx2d }) };
 const { Game } = await import('../src/game.js');
+await (await import('../src/charasset.js')).loadCharacter();
 const { buildMap } = await import('../src/map.js');
 const { MAPS, TEST_MAPS } = await import('../src/maps/index.js');
 const { Effects } = await import('../src/effects.js');

@@ -30,6 +30,7 @@
    "y": 9.0
   }
  ],
+ "detail": "works",
  "theme": {
   "sky": {
    "top": "#8fa3b5",
@@ -69,52 +70,56 @@
  },
  "materials": {
   "yard": {
-   "tex": "concrete",
+   "tex": "cfloor",
    "color": "#9c968b",
-   "scale": 3,
-   "rough": 0.95,
-   "normal": 0.4
+   "scale": 4,
+   "rough": 1.3,
+   "normal": 1
   },
   "soot": {
    "tex": "concrete",
    "color": "#8f897e",
-   "scale": 3,
-   "rough": 0.92,
-   "normal": 0.5
+   "scale": 3.2,
+   "rough": 1.1,
+   "normal": 1
   },
   "buff": {
-   "tex": "plaster",
-   "color": "#d2c4a4",
-   "scale": 3,
-   "rough": 0.9,
-   "normal": 0.45
+   "tex": "brick",
+   "color": "#cdbb97",
+   "scale": 1.7,
+   "rough": 1,
+   "normal": 1
   },
   "steel": {
-   "tex": "metal",
-   "color": "#b3b8bc",
-   "scale": 2,
-   "rough": 0.6,
-   "metal": 0.25
+   "tex": "corrugated",
+   "color": "#a2a6a8",
+   "scale": 1.4,
+   "rough": 0.95,
+   "metal": 0.35,
+   "normal": 1
   },
   "olive": {
-   "tex": "metal",
-   "color": "#6f7a55",
-   "scale": 2,
-   "rough": 0.55,
-   "metal": 0.35
+   "tex": "corrugated",
+   "color": "#626b4e",
+   "scale": 2.4,
+   "rough": 0.95,
+   "metal": 0.2,
+   "normal": 1
   },
   "safety": {
-   "tex": "metal",
-   "color": "#cfa93c",
-   "scale": 2,
-   "rough": 0.5,
-   "metal": 0.3
+   "tex": "corrugated",
+   "color": "#a88a3c",
+   "scale": 1.6,
+   "rough": 0.95,
+   "metal": 0.2,
+   "normal": 1
   },
   "deck": {
-   "tex": "concrete",
+   "tex": "cfloor",
    "color": "#a39e94",
-   "scale": 2,
-   "rough": 0.8
+   "scale": 3,
+   "rough": 1.2,
+   "normal": 1
   },
   "roof": {
    "tex": "corrugated",
@@ -124,10 +129,11 @@
    "metal": 0.2
   },
   "kiln": {
-   "tex": "stone",
-   "color": "#bfae8c",
-   "scale": 1.6,
-   "rough": 0.95
+   "tex": "block",
+   "color": "#b99b76",
+   "scale": 2.4,
+   "rough": 1,
+   "normal": 1
   },
   "clay": {
    "tex": "sand",
@@ -136,10 +142,11 @@
    "rough": 1
   },
   "slag": {
-   "tex": "stone",
+   "tex": "sand",
    "color": "#77746d",
    "scale": 1.8,
-   "rough": 1
+   "rough": 1,
+   "normal": 1
   },
   "timber": {
    "tex": "wood",

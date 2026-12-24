@@ -34,7 +34,7 @@ WASD move · Shift sprint (hold breath when scoped) · Space jump / **wall-bounc
   snipers ≈ 1.8×, and their scope **glints** when aimed at you). Reaction delay 250–400 ms (Veteran); aim error grows with
   range and the opening shots at range mostly miss. Presets: Recruit / Veteran / Elite (`DIFFICULTY` in `src/config.js`).
 - Settings: horizontal **FOV** (default 95°), **render scale** (default 100%, no silent downscaling), **enemy highlight**
-  (Standard rim / Strong / Off). Soldiers ignore distance fog. HUD scales down on small screens.
+  (Natural — faint rim, the default / Standard / Strong / Off). Soldiers ignore distance fog. HUD scales down on small screens.
 - Getting hit: directional arcs toward the shooter, hit thump + bullet crack from their side; on death a kill-cam zooms
   onto your killer (outlined through walls) with "killed by X with Y from N m".
 
@@ -59,4 +59,6 @@ tags: see `docs/MAP_FORMAT.md`. Debug view: `index.html?mapdebug=testbed` (0 = f
 URL test flags: `?autostart&debug&map=kilnworks&weapon=sniper&ab=arc,stasis&quality=low`.
 
 ## Credits
+- Soldier: "Vanguard" from Mixamo (Adobe), via the three.js examples (`assets/chars/soldier.glb`). Mixamo characters may be used in games but not redistributed as standalone assets.
+- Surface scans (`assets/tex`) and sky (`assets/sky`): Poly Haven, CC0 — cobblestone_floor_04, castle_brick_07, plastered_wall, concrete_wall_008, concrete_floor_worn_001, weathered_brown_planks, metal_plate, corrugated_iron, roof_slates_02, gravelly_sand, red_brick, kloofendal_48d_partly_cloudy_puresky.
 - "Shrek" 3D model by HarrisonHag1 — https://sketchfab.com/3d-models/shrek-ee9fbba7e7a841dbb817cc6cec678355 — licensed CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Used as-is for a 1-in-100,000 per-match easter egg (`src/shrek.js`; force with `?shrek`, pin with `?shrek=x,z`; `SHREK=1 node tools/sim.js` tests the logic).

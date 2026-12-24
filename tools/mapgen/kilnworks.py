@@ -73,17 +73,17 @@ CONV = [(-14, -18, -7, -15), (-10, -15, -7, -12)]   # enclosed conveyor bridge: 
 
 # ───────────────────────── materials / theme (palette away from team blue/red) ─────────────────────────
 MATS = {
-    'yard':   dict(tex='concrete', color='#9c968b', scale=3, rough=0.95, normal=0.4),
-    'soot':   dict(tex='concrete', color='#8f897e', scale=3, rough=0.92, normal=0.5),     # mid-tone 0–4.5 m band
-    'buff':   dict(tex='plaster', color='#d2c4a4', scale=3, rough=0.9, normal=0.45),     # pale buff render (brick texture read as red)
-    'steel':  dict(tex='metal', color='#b3b8bc', scale=2, rough=0.6, metal=0.25),
-    'olive':  dict(tex='metal', color='#6f7a55', scale=2, rough=0.55, metal=0.35),       # painted steel trim
-    'safety': dict(tex='metal', color='#cfa93c', scale=2, rough=0.5, metal=0.3),         # safety yellow
-    'deck':   dict(tex='concrete', color='#a39e94', scale=2, rough=0.8),
+    'yard':   dict(tex='cfloor', color='#9c968b', scale=4, rough=1.3, normal=1),
+    'soot':   dict(tex='concrete', color='#8f897e', scale=3.2, rough=1.1, normal=1),     # mid-tone 0–4.5 m band
+    'buff':   dict(tex='brick', color='#cdbb97', scale=1.7, rough=1, normal=1),     # pale buff render (brick texture read as red)
+    'steel':  dict(tex='corrugated', color='#a2a6a8', scale=1.4, rough=0.95, metal=0.35, normal=1),
+    'olive':  dict(tex='corrugated', color='#626b4e', scale=2.4, rough=0.95, metal=0.2, normal=1),       # painted steel trim
+    'safety': dict(tex='corrugated', color='#a88a3c', scale=1.6, rough=0.95, metal=0.2, normal=1),         # safety yellow
+    'deck':   dict(tex='cfloor', color='#a39e94', scale=3, rough=1.2, normal=1),
     'roof':   dict(tex='corrugated', color='#a4a6a3', scale=2, rough=0.7, metal=0.2),
-    'kiln':   dict(tex='stone', color='#bfae8c', scale=1.6, rough=0.95),
+    'kiln':   dict(tex='block', color='#b99b76', scale=2.4, rough=1, normal=1),
     'clay':   dict(tex='sand', color='#b9a27c', scale=1.5, rough=1),
-    'slag':   dict(tex='stone', color='#77746d', scale=1.8, rough=1),
+    'slag':   dict(tex='sand', color='#77746d', scale=1.8, rough=1, normal=1),
     'timber': dict(tex='wood', color='#a09a8a', scale=2, rough=0.85),
 }
 THEME = {
@@ -307,7 +307,7 @@ data = dict(id='kilnworks', name='KILNWORKS', location='Brick & tile works · ov
             desc='A rotationally symmetric brickworks built around a three-storey Furnace Hall: rail cuts on the flanks, sheds and lofts in between, and a fight for the furnace top.',
             swatch=['#cdbb98', '#6f7a55', '#cfa93c', '#5a5f63'], bounds=[-58, -42, 58, 42], symmetry='rotate180',
             floors=[dict(name='Ground', y=0), dict(name='Upper', y=G1), dict(name='Furnace Top', y=FT)],
-            theme=THEME, materials=MATS, geometry=E, areas=AREAS, spawns=SPAWNS, routes=ROUTES, connectors=CONNECTORS, turrets=[dict(team=0, at=[-46.5, 0, 24.8])])
+            detail='works', theme=THEME, materials=MATS, geometry=E, areas=AREAS, spawns=SPAWNS, routes=ROUTES, connectors=CONNECTORS, turrets=[dict(team=0, at=[-46.5, 0, 24.8])])
 
 if '--sketch' in sys.argv:   # full-map ASCII plan from the same rectangles (rotation applied)
     rot = lambda r: (-r[2], -r[3], -r[0], -r[1])

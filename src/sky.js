@@ -27,7 +27,27 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export function makeSky(theme) {
+// Photographic sky (equirect HDRI) turned so its sun lines up with the map's sun direction.
+const HDR_FS = `
+uniform sampler2D tex; uniform float yaw, gain, cap, grey; varying vec3 vDir;
+void main(){ vec3 d = normalize(vDir); float el = asin(clamp(d.y, -1., 1.));
+  vec2 uv = vec2(atan(d.z, d.x)*0.15915494 + .5 + yaw, max(el, .004)*0.31830989 + .5);
+  vec3 c = min(texture2D(tex, uv, -10.).rgb*gain, vec3(cap));
+  if (d.y < 0.) c *= mix(1., .45, smoothstep(0., -.35, d.y));        // ground half: darker, for the ambient bounce
+  c = mix(c, vec3(dot(c, vec3(.3, .59, .11)))*vec3(1.04, 1., .95), grey);
+  gl_FragColor = vec4(c, 1.); }`;
+function hdrSky(theme, hdr) {
+  const s = theme.sky, el = THREE.MathUtils.degToRad(s.elev), az = THREE.MathUtils.degToRad(s.az);
+  const sunDir = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)), gain = 0.62 / hdr.mean;
+  const mat = new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: HDR_FS, side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { tex: { value: hdr.tex }, yaw: { value: (hdr.sunPhi - Math.atan2(sunDir.z, sunDir.x)) / (Math.PI * 2) }, gain: { value: gain }, cap: { value: 12 }, grey: { value: 0 } } });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), mat); mesh.renderOrder = -1; mesh.frustumCulled = false;
+  return { mesh, sunDir, haze: new THREE.Color(...hdr.horizon.map((v) => v * gain)), update(t, camPos) { mesh.position.copy(camPos); },
+    toEnv(m) { m.uniforms.cap.value = 3; m.uniforms.grey.value = 0.6; m.uniforms.gain.value = gain * 1.35; m.uniforms.tex.value = hdr.tex; } };   // the directional light already carries the sun disc
+}
+
+export function makeSky(theme, hdr) {
+  if (hdr) return hdrSky(theme, hdr);
   const s = theme.sky;
   const el = THREE.MathUtils.degToRad(s.elev), az = THREE.MathUtils.degToRad(s.az);
   const sunDir = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
@@ -40,7 +60,8 @@ export function makeSky(theme) {
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), mat);
   mesh.renderOrder = -1; mesh.frustumCulled = false;
-  return { mesh, sunDir, update(t, camPos) { mat.uniforms.time.value = t; mesh.position.copy(camPos); } };
+  const toEnv = (m) => { const u = m.uniforms; u.sunColor.value = u.sunColor.value.clone().multiplyScalar(0.3); u.time.value = 0; u.top.value = u.top.value.clone().lerp(u.horizon.value, 0.55); }; // stylised zenith is darker than a real sky's irradiance
+  return { mesh, sunDir, toEnv, update(t, camPos) { mat.uniforms.time.value = t; mesh.position.copy(camPos); } };
 }
 
 // ── colour grading (runs after tone mapping, in display space) ──

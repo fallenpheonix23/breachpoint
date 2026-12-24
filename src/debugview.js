@@ -7,6 +7,7 @@ import { makeTextures } from './textures.js';
 import { buildMap } from './map.js';
 import { mapById } from './maps/index.js';
 import { makeSky } from './sky.js';
+import { A } from './assets.js';
 import { L_MOVE, L_SHOT, L_ALL } from './physics.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -18,11 +19,11 @@ export function runDebugView(id, startView = 0) {
   document.getElementById('app').appendChild(r.domElement);
   const scene = new THREE.Scene();
   const th = def.theme;
-  const sky = makeSky(th); scene.add(sky.mesh);
+  const sky = makeSky(th, A.sky); scene.add(sky.mesh);
   scene.add(new THREE.HemisphereLight(th.hemi.sky, th.hemi.ground, th.hemi.intensity + 0.3));
   const sun = new THREE.DirectionalLight(th.sun.color, th.sun.intensity); sun.position.copy(sky.sunDir).multiplyScalar(200); scene.add(sun);
   const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-  const map = buildMap(scene, makeTextures(r), def);
+  const map = buildMap(scene, makeTextures(r, { scans: A.scans }), def);
   const nav = map.nav, floors = map.floors;
   const b = map.bounds, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
 

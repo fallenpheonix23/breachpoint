@@ -64,6 +64,7 @@
   "ambient": "town",
   "stepOut": "stone"
  },
+ "detail": "works",
  "materials": {
   "wall": {
    "tex": "concrete",
@@ -72,10 +73,11 @@
    "rough": 0.9
   },
   "floor": {
-   "tex": "concrete",
+   "tex": "cfloor",
    "color": "#8f8b84",
-   "scale": 3,
-   "rough": 0.95
+   "scale": 4,
+   "rough": 1.3,
+   "normal": 1
   },
   "trim": {
    "tex": "metal",

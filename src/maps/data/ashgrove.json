@@ -30,6 +30,7 @@
    "y": 9.2
   }
  ],
+ "detail": "town",
  "theme": {
   "sky": {
    "top": "#6f93b8",
@@ -71,29 +72,30 @@
   "cobble": {
    "tex": "stone",
    "color": "#9a948a",
-   "scale": 2.2,
-   "rough": 0.95,
-   "normal": 0.45
+   "scale": 2.4,
+   "rough": 1,
+   "normal": 1
   },
   "band": {
-   "tex": "plaster",
-   "color": "#a8a08f",
-   "scale": 3,
-   "rough": 0.92,
-   "normal": 0.5
+   "tex": "block",
+   "color": "#a39a88",
+   "scale": 2.5,
+   "rough": 1,
+   "normal": 1
   },
   "lime": {
    "tex": "plaster",
    "color": "#d9cfb8",
-   "scale": 3,
-   "rough": 0.9,
-   "normal": 0.5
+   "scale": 2.4,
+   "rough": 1,
+   "normal": 1
   },
   "slate": {
-   "tex": "concrete",
-   "color": "#5f6670",
-   "scale": 3,
-   "rough": 0.8
+   "tex": "slate",
+   "color": "#747a82",
+   "scale": 2.6,
+   "rough": 0.95,
+   "normal": 1
   },
   "oak": {
    "tex": "wood",
@@ -114,17 +116,19 @@
    "rough": 0.7
   },
   "ochre": {
-   "tex": "metal",
-   "color": "#c9a24e",
-   "scale": 2,
-   "rough": 0.5,
-   "metal": 0.3
+   "tex": "corrugated",
+   "color": "#b08f4a",
+   "scale": 1.4,
+   "rough": 0.95,
+   "metal": 0.25,
+   "normal": 1
   },
   "chapel": {
-   "tex": "stone",
+   "tex": "block",
    "color": "#cfc5ae",
-   "scale": 2.4,
-   "rough": 0.9
+   "scale": 3,
+   "rough": 1,
+   "normal": 1
   },
   "verdigris": {
    "tex": "metal",
@@ -135,16 +139,17 @@
   },
   "crane": {
    "tex": "metal",
-   "color": "#cfb24a",
+   "color": "#a88f45",
    "scale": 2,
-   "rough": 0.5,
-   "metal": 0.4
+   "rough": 0.85,
+   "metal": 0.15
   },
   "quay": {
-   "tex": "stone",
+   "tex": "block",
    "color": "#8d887e",
-   "scale": 2.5,
-   "rough": 0.95
+   "scale": 3.2,
+   "rough": 1,
+   "normal": 1
   },
   "shutter": {
    "tex": "wood",
@@ -154,10 +159,11 @@
   },
   "copper": {
    "tex": "metal",
-   "color": "#b9864f",
-   "scale": 1.5,
-   "rough": 0.4,
-   "metal": 0.7
+   "color": "#8a6242",
+   "scale": 2.5,
+   "rough": 0.6,
+   "metal": 0.5,
+   "normal": 0.5
   },
   "hay": {
    "tex": "cloth",
@@ -166,10 +172,12 @@
    "rough": 1
   },
   "coach": {
-   "tex": "plaster",
-   "color": "#a3b89d",
-   "scale": 2,
-   "rough": 0.7
+   "tex": "corrugated",
+   "color": "#6d7a68",
+   "scale": 1.5,
+   "rough": 0.95,
+   "metal": 0.2,
+   "normal": 1
   }
  },
  "geometry": [

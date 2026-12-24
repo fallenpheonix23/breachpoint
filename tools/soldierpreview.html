@@ -12,15 +12,19 @@
 <script type="module">
 import * as THREE from 'three';
 import { SoldierModel } from '../src/character.js';
+import { loadCharacter } from '../src/charasset.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+await loadCharacter();
 const q = new URLSearchParams(location.search);
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.appendChild(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9aa3ad);
-scene.add(new THREE.HemisphereLight(0xdfe8f5, 0x6a6258, 1.1));
+scene.add(new THREE.HemisphereLight(0xdfe8f5, 0x6a6258, 0.5));
 const sun = new THREE.DirectionalLight(0xfff0dd, 2.2); sun.position.set(-4, 8, 5); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 4, bottom: -4 });
 scene.add(sun);
+{ const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: 0x8d8678, roughness: 0.9 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const game = { scene };

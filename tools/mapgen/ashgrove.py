@@ -71,22 +71,22 @@ CENTRE = {'chapel': (-6, -36, 6, -24), 'square': (-14, -12, 14, 12), 'townhall':
 
 # ───────────────────────── materials / theme ─────────────────────────
 MATS = {
-    'cobble': dict(tex='stone', color='#9a948a', scale=2.2, rough=0.95, normal=0.45),
-    'band':   dict(tex='plaster', color='#a8a08f', scale=3, rough=0.92, normal=0.5),     # mid-tone 0–4 m band
-    'lime':   dict(tex='plaster', color='#d9cfb8', scale=3, rough=0.9, normal=0.5),      # limestone upper walls
-    'slate':  dict(tex='concrete', color='#5f6670', scale=3, rough=0.8),
+    'cobble': dict(tex='stone', color='#9a948a', scale=2.4, rough=1, normal=1),
+    'band':   dict(tex='block', color='#a39a88', scale=2.5, rough=1, normal=1),     # mid-tone 0–4 m band
+    'lime':   dict(tex='plaster', color='#d9cfb8', scale=2.4, rough=1, normal=1),      # limestone upper walls
+    'slate':  dict(tex='slate', color='#747a82', scale=2.6, rough=0.95, normal=1),
     'oak':    dict(tex='wood', color='#8c8370', scale=2, rough=0.8),
     'floorwood': dict(tex='wood', color='#a59a86', scale=2.5, rough=0.8),
     'sage':   dict(tex='wood', color='#7f9a7a', scale=1.5, rough=0.7),
-    'ochre':  dict(tex='metal', color='#c9a24e', scale=2, rough=0.5, metal=0.3),
-    'chapel': dict(tex='stone', color='#cfc5ae', scale=2.4, rough=0.9),
+    'ochre':  dict(tex='corrugated', color='#b08f4a', scale=1.4, rough=0.95, metal=0.25, normal=1),
+    'chapel': dict(tex='block', color='#cfc5ae', scale=3, rough=1, normal=1),
     'verdigris': dict(tex='metal', color='#6f9e8a', scale=2, rough=0.5, metal=0.5),
-    'crane':  dict(tex='metal', color='#cfb24a', scale=2, rough=0.5, metal=0.4),
-    'quay':   dict(tex='stone', color='#8d887e', scale=2.5, rough=0.95),
+    'crane':  dict(tex='metal', color='#a88f45', scale=2, rough=0.85, metal=0.15),
+    'quay':   dict(tex='block', color='#8d887e', scale=3.2, rough=1, normal=1),
     'shutter': dict(tex='wood', color='#6d8a6a', scale=1, rough=0.7),
-    'copper': dict(tex='metal', color='#b9864f', scale=1.5, rough=0.4, metal=0.7),
+    'copper': dict(tex='metal', color='#8a6242', scale=2.5, rough=0.6, metal=0.5, normal=0.5),
     'hay':    dict(tex='cloth', color='#cdb06a', scale=1, rough=1),
-    'coach':  dict(tex='plaster', color='#a3b89d', scale=2, rough=0.7),
+    'coach':  dict(tex='corrugated', color='#6d7a68', scale=1.5, rough=0.95, metal=0.2, normal=1),
 }
 THEME = {
     'sky': {'top': '#6f93b8', 'horizon': '#e3e0d6', 'bottom': '#c9c7bd', 'sun': '#fff2d8', 'elev': 50, 'az': 150, 'clouds': 0.45, 'stars': 0},
@@ -414,7 +414,7 @@ data = dict(id='ashgrove', name='ASHGROVE', location='Limestone canal town · la
             desc='Three lanes through a market town: Mill Alley up close, the High Street with its window duels, and the long Canal Road — all stitched together by doorways.',
             swatch=['#d9cfb8', '#7f9a7a', '#c9a24e', '#6f9e8a'], bounds=[-82, -42, 82, 40], symmetry='mirrorX',
             floors=[dict(name='Ground', y=0), dict(name='Upper', y=4), dict(name='Clock Top', y=CT)],
-            theme=THEME, materials=MATS, geometry=E, areas=AREAS, spawns=SPAWNS, routes=ROUTES, connectors=CONNECTORS, turrets=TURRETS)
+            detail='town', theme=THEME, materials=MATS, geometry=E, areas=AREAS, spawns=SPAWNS, routes=ROUTES, connectors=CONNECTORS, turrets=TURRETS)
 out = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'maps', 'data', 'ashgrove.json')
 with open(out, 'w') as f: json.dump(data, f, indent=1)
 print(f'wrote {os.path.normpath(out)}: {len(E)} entities, {len(AREAS)} areas')
