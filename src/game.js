@@ -139,6 +139,8 @@ export class Game {
     for (const s of this.soldiers) this.respawn(s);
     this.shrek = Shrek.roll(this); // 1-in-100,000 easter egg (?shrek forces it)
     this.clock = new THREE.Clock();
+    // pose the gun, arms and soldiers once so the frame behind "Click to deploy" is right
+    this.vm.update(1 / 60, this.player, { dx: 0, dy: 0 }); for (const s of this.soldiers) if (!s.isPlayer) s.model.update(1 / 60);
     if (new URLSearchParams(location.search).has('debug')) { this.paused = false; this.started = true; this.pauseEl.classList.add('hidden'); window.game = this; }
     // ?shot=x,y,z,yawDeg,pitchDeg — frozen camera pose for repeatable screenshots (render comparisons)
     this.fpsLog = new URLSearchParams(location.search).has('fpslog');

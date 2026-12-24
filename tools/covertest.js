@@ -43,3 +43,7 @@ inp.punchPressed = true; step(inp, 1); inp.punchPressed = false;
 console.log('enemy hp/shield after takedown:', Math.max(0, e.hp).toFixed(0), e.shield.toFixed(0), 'alive', e.alive);
 inp.coverPressed = true; step(inp, 1);
 console.log('left cover:', p.cover === null);
+// inside corner: sliding along a wall into a second wall must stop there, not push the body into it (it used to pop up on top)
+g.world.add(-36, 0, 23.6, -32, 9, 24); p.spawn(new THREE.Vector3(-32.8, 0, 25.5), -Math.PI / 2); inp = blankInput(); inp.stance = 'stand'; step(inp, 5);
+inp.coverPressed = true; step(inp, 1); inp.coverPressed = false; const inCover = !!p.cover; inp.right = -1; let top = 0; for (let i = 0; i < 120; i++) { step(inp); top = Math.max(top, p.pos.y); }
+const okCorner = inCover && top < 0.5 && p.pos.z > 24.3; console.log('inside corner:', okCorner ? 'ok' : 'FAIL', 'max height', top.toFixed(2), 'z', p.pos.z.toFixed(2)); if (!okCorner) process.exit(1);

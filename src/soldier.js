@@ -287,6 +287,8 @@ export class Soldier {
     if (!pr) { if (this.isPlayer) this.game.hud.toast('No cover here — get next to a wall or low cover'); return false; }
     const axis = pr.dx !== 0 ? 'x' : 'z', tAxis = axis === 'x' ? 'z' : 'x';
     const dir = pr.dx || pr.dz;
+    const off = this.pos[axis] + dir * (pr.t - 0.42), [bx, bz] = axis === 'x' ? [off, this.pos.z] : [this.pos.x, off];
+    if (overlapsAny(this.game.world, bx, this.pos.y + 0.05, bz, R, this.height - 0.1)) { if (this.isPlayer) this.game.hud.toast('No room for cover here'); return false; }
     this.cover = {
       axis, tAxis, n: -dir, plane: this.pos[axis] + dir * (pr.t), low: pr.low, edge: 0, peek: false, peekK: 0,
       t: this.pos[tAxis], yaw: Math.atan2(-pr.dx, -pr.dz),
@@ -340,7 +342,9 @@ export class Soldier {
     const want = Math.abs(along) > 0.3 ? Math.sign(along) : 0;
     if (want !== 0 && c.peekK < 0.05) {
       const nt = c.t + want * 2.8 * dt;
-      if (this.wallBehind(nt + want * 0.3)) { c.t = nt; c.edge = 0; }
+      const off = c.plane + c.n * 0.42, [bx, bz] = c.axis === 'x' ? [off, nt] : [nt, off];
+      if (overlapsAny(this.game.world, bx, this.pos.y + 0.05, bz, R, this.height - 0.1)) c.edge = 0;   // inside corner: a second wall blocks the slide
+      else if (this.wallBehind(nt + want * 0.3)) { c.t = nt; c.edge = 0; }
       else c.edge = want;
     }
     if (c.edge !== 0 && this.wallBehind(c.t + c.edge * 0.45)) c.edge = 0;
