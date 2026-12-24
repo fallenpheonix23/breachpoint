@@ -5,6 +5,7 @@
 // Model: "Shrek" by HarrisonHag1 (https://sketchfab.com/3d-models/shrek-ee9fbba7e7a841dbb817cc6cec678355),
 // licensed CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
 import * as THREE from 'three';
+import { RETRO, retroScene } from './retro.js';
 
 export const SHREK_CHANCE = 1 / 100000;
 const SPEED = 15;          // m/s — sprinting soldiers do ~9
@@ -48,6 +49,7 @@ export class Shrek {
         if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) o.material.fog = false; }
         if (o.isBone) { const k = /(?:^|[^A-Za-z0-9_])(R|L)_(\d+)$/.exec(o.name); if (k && LIMB[k[2]]) this.limbs.push({ b: o, side: k[1] === 'R' ? 1 : -1, ...LIMB[k[2]] }); }
       });
+      retroScene(m, RETRO.on);
       m.updateMatrixWorld(true);
       // limb rest frames in model space, so swings can be applied about model axes whatever the bone axes are
       const mq = m.getWorldQuaternion(new THREE.Quaternion()).invert(), wq = new THREE.Quaternion();

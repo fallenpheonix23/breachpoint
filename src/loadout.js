@@ -90,7 +90,7 @@ export class Loadout {
     this.focus = 0;
     this.map = MAPS[Math.floor(Math.random() * MAPS.length)];
     if (saved.name) $('callsign').value = saved.name;
-    for (const k of ['difficulty', 'quality', 'aimMode', 'highlight', 'fov', 'renderScale']) if (saved[k] != null) $(k).value = saved[k];
+    for (const k of ['difficulty', 'style', 'quality', 'aimMode', 'highlight', 'fov', 'renderScale']) if (saved[k] != null) $(k).value = saved[k];
     const sync = () => { $('fovVal').textContent = $('fov').value + '°'; $('rsVal').textContent = $('renderScale').value + '%'; };
     $('fov').oninput = sync; $('renderScale').oninput = sync; sync();
     this.tt = new Turntable($('turntable'));
@@ -243,7 +243,7 @@ export class Loadout {
     return {
       weapon: WEAPON_ORDER[this.wi], abilities: this.ai.map((i) => AB_IDS[i]), map: this.map.id,
       name: ($('callsign').value || 'Player').trim().slice(0, 14), difficulty: $('difficulty').value,
-      quality: $('quality').value, aimMode: $('aimMode').value, highlight: $('highlight').value,
+      style: $('style').value, quality: $('quality').value, aimMode: $('aimMode').value, highlight: $('highlight').value,
       fov: +$('fov').value, renderScale: +$('renderScale').value,
     };
   }

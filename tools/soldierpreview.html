@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Rigged soldier pose sheet. Serve the repo root and open /tools/soldierpreview.html
-     (?team=0|1, ?gun=ar|smg|hmg|shotgun|sniper, ?t=seconds of animation to simulate) -->
+     (?style=ps2, ?team=0|1, ?gun=ar|smg|hmg|shotgun|sniper, ?t=seconds of animation to simulate) -->
 <html><head><meta charset="utf-8"><title>Soldier preview</title>
 <style>html,body{margin:0;background:#8a9099;overflow:hidden}</style>
 <script type="importmap">
@@ -11,8 +11,10 @@
 </script></head><body>
 <script type="module">
 import * as THREE from 'three';
-import { SoldierModel } from '../src/character.js';
+import { RETRO, retroScene } from '../src/retro.js';
 const q = new URLSearchParams(location.search);
+RETRO.on = q.get('style') === 'ps2';
+const { SoldierModel } = await import('../src/character.js');
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.appendChild(r.domElement);
@@ -41,6 +43,8 @@ const models = poses.map((p, i) => {
   for (let k = 0; k < T * 60; k++) { if (p.dead && k > 20) s.alive = false; m.update(1 / 60); }
   return m;
 });
+retroScene(scene, RETRO.on);
+if (RETRO.on) { r.setPixelRatio(448 / innerHeight); r.setSize(innerWidth, innerHeight); }
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100);
 cam.position.set(+(q.get('cx') || 0), +(q.get('cy') || 2.2), +(q.get('cz') || 13)); cam.lookAt(+(q.get('lx') || 0), 0.85, 0);
 r.render(scene, cam);

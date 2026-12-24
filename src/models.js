@@ -1,6 +1,6 @@
 // Team materials (shared with the rigged soldier in character.js) + turret model.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RETRO, seg as segN, Sph, Cyl, Tor, Caps, RBox } from './retro.js';
 import { TEAM_COLORS } from './config.js';
 import { buildGun } from './guns.js';
 
@@ -40,8 +40,8 @@ export function mats(team) {
   return m;
 }
 const G = {};
-const rbox = (w, h, d, r) => { const k = `${w}|${h}|${d}|${r}`; return G[k] || (G[k] = new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1))); };
-const caps = (r, l) => { const k = `c${r}|${l}`; return G[k] || (G[k] = new THREE.CapsuleGeometry(r, l, 4, 10)); };
+const rbox = (w, h, d, r) => { const k = `${RETRO.on}|${w}|${h}|${d}|${r}`; return G[k] || (G[k] = RBox(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1))); };
+const caps = (r, l) => { const k = `c${RETRO.on}|${r}|${l}`; return G[k] || (G[k] = Caps(r, l, 4, 10)); };
 
 export function buildTurretModel(team) {
   const root = new THREE.Group();
@@ -50,14 +50,14 @@ export function buildTurretModel(team) {
   const paint = new THREE.MeshStandardMaterial({ color: team ? 0xb8392e : 0x2f74c8, roughness: 0.4, metalness: 0.4 });
   const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM_COLORS[team]).multiplyScalar(4) });
   const add = (geo, mat, x, y, z, p = root) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; };
-  add(new THREE.CylinderGeometry(0.7, 0.85, 0.5, 16), metal, 0, 0.25, 0);
-  add(new THREE.CylinderGeometry(0.25, 0.3, 0.8, 12), dark, 0, 0.9, 0);
-  add(new THREE.TorusGeometry(0.72, 0.04, 6, 32), glow, 0, 0.5, 0).rotation.x = Math.PI / 2;
+  add(Cyl(0.7, 0.85, 0.5, 16), metal, 0, 0.25, 0);
+  add(Cyl(0.25, 0.3, 0.8, 12), dark, 0, 0.9, 0);
+  add(Tor(0.72, 0.04, 6, 32), glow, 0, 0.5, 0).rotation.x = Math.PI / 2;
   const head = new THREE.Group(); head.position.y = 1.4; root.add(head);
   add(rbox(0.7, 0.45, 0.8, 0.12), paint, 0, 0, 0, head);
   add(rbox(0.72, 0.12, 0.6, 0.04), metal, 0, 0.2, 0.05, head);
   add(rbox(0.5, 0.08, 0.05, 0.02), glow, 0, 0.05, -0.42, head);
   const barrels = new THREE.Group(); barrels.position.set(0, -0.05, -0.4); head.add(barrels);
-  for (const x of [-0.12, 0.12]) add(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 10), dark, x, 0, -0.35, barrels).rotation.x = Math.PI / 2;
+  for (const x of [-0.12, 0.12]) add(Cyl(0.05, 0.05, 0.8, 10), dark, x, 0, -0.35, barrels).rotation.x = Math.PI / 2;
   return { root, head, glow };
 }

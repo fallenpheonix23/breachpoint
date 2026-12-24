@@ -61,5 +61,6 @@ if (qp.has('autostart')) {
   loadout.setFromOpts({ weapon: qp.get('weapon'), abilities: (qp.get('ab') || 'arc,grapple').split(','), map: qp.get('map') });
   const o = loadout.result();
   if (qp.get('quality')) o.quality = qp.get('quality');
+  if (qp.get('style')) o.style = qp.get('style');
   start(o);
 }
